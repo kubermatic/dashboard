@@ -552,11 +552,6 @@ func getConstraintProvider(ctx context.Context, clusterProviderGetter provider.C
 func PolicyBindings(clusterProviderGetter provider.ClusterProviderGetter, policyBindingProviderGetter provider.PolicyBindingProviderGetter, seedsGetter provider.SeedsGetter) endpoint.Middleware {
 	return func(next endpoint.Endpoint) endpoint.Endpoint {
 		return func(ctx context.Context, request interface{}) (response interface{}, err error) {
-			// The Kyverno routes are registered in CE as well, but there is no provider there.
-			if policyBindingProviderGetter == nil {
-				return nil, utilerrors.New(http.StatusNotImplemented, "policy bindings are only available in the Enterprise Edition")
-			}
-
 			getter, ok := request.(seedClusterGetter)
 			if !ok {
 				return nil, utilerrors.NewBadRequest("invalid request")

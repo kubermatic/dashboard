@@ -11390,7 +11390,7 @@ func (r Routing) getKyvernoPolicyTemplate() http.Handler {
 		endpoint.Chain(
 			middleware.TokenVerifier(r.tokenVerifiers, r.userProvider),
 			middleware.UserSaver(r.userProvider),
-		)(policytemplate.GetEndpoint(r.userInfoGetter, r.policyTemplateProvider)),
+		)(policytemplate.GetEndpoint(r.userInfoGetter, r.privilegedProjectProvider, r.policyTemplateProvider)),
 		policytemplate.DecodeGetPolicyTemplateReq,
 		handler.EncodeJSON,
 		r.defaultServerOptions()...,

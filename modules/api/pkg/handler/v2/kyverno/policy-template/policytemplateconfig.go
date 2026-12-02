@@ -30,9 +30,9 @@ func ListEndpoint(userInfoGetter provider.UserInfoGetter, projectProvider provid
 	}
 }
 
-func GetEndpoint(userInfoGetter provider.UserInfoGetter, provider provider.PolicyTemplateProvider) endpoint.Endpoint {
+func GetEndpoint(userInfoGetter provider.UserInfoGetter, projectProvider provider.PrivilegedProjectProvider, provider provider.PolicyTemplateProvider) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (interface{}, error) {
-		return getEndpoint(ctx, request, userInfoGetter, provider)
+		return getEndpoint(ctx, request, userInfoGetter, projectProvider, provider)
 	}
 }
 

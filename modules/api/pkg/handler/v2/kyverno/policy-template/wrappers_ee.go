@@ -34,8 +34,8 @@ func DecodeListPolicyTemplateReq(ctx context.Context, r *http.Request) (interfac
 	return policytemplate.DecodeListPolicyTemplateReq(ctx, r)
 }
 
-func getEndpoint(ctx context.Context, request interface{}, userInfoGetter provider.UserInfoGetter, provider provider.PolicyTemplateProvider) (interface{}, error) {
-	return policytemplate.GetEndpoint(ctx, request, userInfoGetter, provider)
+func getEndpoint(ctx context.Context, request interface{}, userInfoGetter provider.UserInfoGetter, projectProvider provider.PrivilegedProjectProvider, provider provider.PolicyTemplateProvider) (interface{}, error) {
+	return policytemplate.GetEndpoint(ctx, request, userInfoGetter, projectProvider, provider)
 }
 
 func DecodeGetPolicyTemplateReq(ctx context.Context, r *http.Request) (interface{}, error) {

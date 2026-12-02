@@ -34,6 +34,7 @@ import (
 
 	apiv1 "k8c.io/dashboard/v2/pkg/api/v1"
 	apiv2 "k8c.io/dashboard/v2/pkg/api/v2"
+	"k8c.io/dashboard/v2/pkg/ee/kyverno/permission"
 	"k8c.io/dashboard/v2/pkg/handler/middleware"
 	"k8c.io/dashboard/v2/pkg/handler/v1/common"
 	"k8c.io/dashboard/v2/pkg/provider"
@@ -155,8 +156,8 @@ func ListEndpoint(ctx context.Context, request interface{}, userInfoGetter provi
 		return nil, err
 	}
 
-	if req.ProjectID == "" && !user.IsAdmin {
-		return nil, fmt.Errorf("project_id parameter is required for non-admin users.")
+	if err := permission.RequireRead(user, req.ProjectID, "list policy bindings"); err != nil {
+		return nil, err
 	}
 
 	policyBindingProvider := ctx.Value(middleware.PolicyBindingProviderContextKey).(provider.PolicyBindingProvider)
@@ -209,8 +210,8 @@ func GetEndpoint(ctx context.Context, request interface{}, userInfoGetter provid
 		return nil, err
 	}
 
-	if req.ProjectID == "" && !user.IsAdmin {
-		return nil, fmt.Errorf("project_id parameter is required for non-admin users.")
+	if err := permission.RequireRead(user, req.ProjectID, "get policy bindings"); err != nil {
+		return nil, err
 	}
 	policyBindingProvider := ctx.Value(middleware.PolicyBindingProviderContextKey).(provider.PolicyBindingProvider)
 	namespace := fmt.Sprintf("cluster-%s", req.ClusterID)
@@ -261,8 +262,8 @@ func CreateEndpoint(ctx context.Context, request interface{}, userInfoGetter pro
 		return nil, err
 	}
 
-	if !userInfo.Roles.Has("owners") && !userInfo.IsAdmin {
-		return nil, fmt.Errorf("Only admins and project owners can create policy bindings")
+	if err := permission.RequireWrite(userInfo, req.ProjectID, "create policy bindings"); err != nil {
+		return nil, err
 	}
 
 	policyBindingSpec := req.Body.Spec.DeepCopy()
@@ -322,8 +323,8 @@ func PatchEndpoint(ctx context.Context, request interface{}, userInfoGetter prov
 		return nil, err
 	}
 
-	if !userInfo.Roles.Has("owners") && !userInfo.IsAdmin {
-		return nil, fmt.Errorf("Only admins and project owners can update policy bindings")
+	if err := permission.RequireWrite(userInfo, req.ProjectID, "update policy bindings"); err != nil {
+		return nil, err
 	}
 
 	policyBindingProvider := ctx.Value(middleware.PolicyBindingProviderContextKey).(provider.PolicyBindingProvider)
@@ -390,8 +391,8 @@ func DeleteEndpoint(ctx context.Context, request interface{}, userInfoGetter pro
 		return err
 	}
 
-	if !userInfo.Roles.Has("owners") && !userInfo.IsAdmin {
-		return fmt.Errorf("Only admins and project owners can delete policy template")
+	if err := permission.RequireWrite(userInfo, req.ProjectID, "delete policy bindings"); err != nil {
+		return err
 	}
 
 	policyBindingProvider := ctx.Value(middleware.PolicyBindingProviderContextKey).(provider.PolicyBindingProvider)

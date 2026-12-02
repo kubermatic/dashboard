@@ -28,10 +28,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 
 	"k8c.io/dashboard/v2/pkg/provider"
 	"k8c.io/dashboard/v2/pkg/provider/kubernetes"
 	kubermaticv1 "k8c.io/kubermatic/sdk/v2/apis/kubermatic/v1"
+	utilerrors "k8c.io/kubermatic/v2/pkg/util/errors"
 
 	restclient "k8s.io/client-go/rest"
 	ctrlruntimeclient "sigs.k8s.io/controller-runtime/pkg/client"
@@ -103,7 +105,7 @@ func (p *PolicyTemplateProvider) Patch(ctx context.Context, userInfo *provider.U
 			return nil, err
 		}
 	} else {
-		return nil, fmt.Errorf("user %s is not allowed to update the policy template %s", userInfo.Email, updatedpolicyTemplate.Name)
+		return nil, utilerrors.New(http.StatusForbidden, fmt.Sprintf("forbidden: %q is not allowed to move the policy template %q to another project", userInfo.Email, updatedpolicyTemplate.Name))
 	}
 
 	return updated, nil
@@ -124,7 +126,7 @@ func (p *PolicyTemplateProvider) Delete(ctx context.Context, userInfo *provider.
 			return err
 		}
 	} else {
-		return fmt.Errorf("user %s is not allowed to delete the policy template %s", userInfo.Email, policyTemplateName)
+		return utilerrors.New(http.StatusForbidden, fmt.Sprintf("forbidden: %q is not allowed to delete the policy template %q, it does not belong to the project", userInfo.Email, policyTemplateName))
 	}
 	return nil
 }

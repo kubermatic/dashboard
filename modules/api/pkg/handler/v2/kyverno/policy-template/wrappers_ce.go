@@ -33,7 +33,7 @@ func DecodeListPolicyTemplateReq(_ context.Context, _ *http.Request) (interface{
 	return nil, nil
 }
 
-func getEndpoint(_ context.Context, _ interface{}, _ provider.UserInfoGetter, _ provider.PolicyTemplateProvider) (interface{}, error) {
+func getEndpoint(_ context.Context, _ interface{}, _ provider.UserInfoGetter, _ provider.PrivilegedProjectProvider, _ provider.PolicyTemplateProvider) (interface{}, error) {
 	return nil, nil
 }
 
