@@ -93,6 +93,7 @@ type Routing struct {
 	backupStorageProvider                          provider.BackupStorageProvider
 	backupCredentialsProviderGetter                provider.BackupCredentialsProviderGetter
 	policyTemplateProvider                         provider.PolicyTemplateProvider
+	policyBindingProviderGetter                    provider.PolicyBindingProviderGetter
 	privilegedMLAAdminSettingProviderGetter        provider.PrivilegedMLAAdminSettingProviderGetter
 	seedProvider                                   provider.SeedProvider
 	resourceQuotaProvider                          provider.ResourceQuotaProvider
@@ -163,6 +164,7 @@ func NewV2Routing(routingParams handler.RoutingParams) Routing {
 		etcdRestoreProjectProviderGetter:               routingParams.EtcdRestoreProjectProviderGetter,
 		backupStorageProvider:                          routingParams.BackupStorageProvider,
 		policyTemplateProvider:                         routingParams.PolicyTemplateProvider,
+		policyBindingProviderGetter:                    routingParams.PolicyBindingProviderGetter,
 		backupCredentialsProviderGetter:                routingParams.BackupCredentialsProviderGetter,
 		privilegedMLAAdminSettingProviderGetter:        routingParams.PrivilegedMLAAdminSettingProviderGetter,
 		seedProvider:                                   routingParams.SeedProvider,

@@ -427,7 +427,8 @@ func createInitProviders(ctx context.Context, options serverRunOptions, masterCf
 
 	backupStorageProvider := backupStorageProviderFactory(defaultImpersonationClient.CreateImpersonatedClient, client)
 
-	policyTemplateProvider := policyTemplateProviderFactory(client)
+	policyTemplateProvider := policyTemplateProviderFactory(defaultImpersonationClient.CreateImpersonatedClient, client)
+	policyBindingProviderGetter := policyBindingProviderFactory(mgr.GetRESTMapper(), seedKubeconfigGetter)
 
 	userClusterConfigProvider := kubernetesprovider.NewUserClusterConfigProvider(defaultImpersonationClient.CreateImpersonatedClient, client)
 
@@ -476,6 +477,7 @@ func createInitProviders(ctx context.Context, options serverRunOptions, masterCf
 		etcdRestoreProjectProviderGetter:               etcdRestoreProjectProviderGetter,
 		backupStorageProvider:                          backupStorageProvider,
 		policyTemplateProvider:                         policyTemplateProvider,
+		policyBindingProviderGetter:                    policyBindingProviderGetter,
 		backupCredentialsProviderGetter:                backupCredentialsProviderGetter,
 		privilegedMLAAdminSettingProviderGetter:        privilegedMLAAdminSettingProviderGetter,
 		seedProvider:                                   seedProvider,
@@ -608,6 +610,7 @@ func createAPIHandler(
 		EtcdRestoreProjectProviderGetter:               prov.etcdRestoreProjectProviderGetter,
 		BackupStorageProvider:                          prov.backupStorageProvider,
 		PolicyTemplateProvider:                         prov.policyTemplateProvider,
+		PolicyBindingProviderGetter:                    prov.policyBindingProviderGetter,
 		BackupCredentialsProviderGetter:                prov.backupCredentialsProviderGetter,
 		PrivilegedMLAAdminSettingProviderGetter:        prov.privilegedMLAAdminSettingProviderGetter,
 		SeedProvider:                                   prov.seedProvider,

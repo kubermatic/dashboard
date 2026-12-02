@@ -33,6 +33,7 @@ import (
 	"github.com/gorilla/mux"
 
 	apiv2 "k8c.io/dashboard/v2/pkg/api/v2"
+	"k8c.io/dashboard/v2/pkg/handler/v1/common"
 	"k8c.io/dashboard/v2/pkg/kubernetes"
 	"k8c.io/dashboard/v2/pkg/provider"
 	kubermaticv1 "k8c.io/kubermatic/sdk/v2/apis/kubermatic/v1"
@@ -235,9 +236,9 @@ func CreateEndpoint(ctx context.Context, request interface{}, userInfoGetter pro
 		Spec: *policyTemplateSpec,
 	}
 
-	created, err := provider.CreateUnsecured(ctx, policyTemplate)
+	created, err := provider.Create(ctx, userInfo, policyTemplate)
 	if err != nil {
-		return nil, err
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
 	return &apiv2.PolicyTemplate{
@@ -288,9 +289,9 @@ func PatchEndpoint(ctx context.Context, request interface{}, userInfoGetter prov
 		Spec: req.Spec,
 	}
 
-	patchedPolicyTemplate, err := provider.PatchUnsecured(ctx, userInfo, policyTemplate)
+	patchedPolicyTemplate, err := provider.Patch(ctx, userInfo, policyTemplate)
 	if err != nil {
-		return nil, err
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
 	return &apiv2.PolicyTemplate{
@@ -330,8 +331,8 @@ func DeleteEndpoint(ctx context.Context, request interface{}, userInfoGetter pro
 		return fmt.Errorf("Only admins and project owners can delete policy template")
 	}
 
-	if err := provider.DeleteUnsecured(ctx, req.PolicyTemplateName, req.ProjectID, userInfo); err != nil {
-		return err
+	if err := provider.Delete(ctx, userInfo, req.PolicyTemplateName, req.ProjectID); err != nil {
+		return common.KubernetesErrorToHTTPError(err)
 	}
 
 	return nil

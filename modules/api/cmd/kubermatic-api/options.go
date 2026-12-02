@@ -315,6 +315,7 @@ type providers struct {
 	oidcIssuerVerifierProviderGetter               provider.OIDCIssuerVerifierGetter
 	oidcIssuerVerifier                             authtypes.OIDCIssuerVerifier
 	policyTemplateProvider                         provider.PolicyTemplateProvider
+	policyBindingProviderGetter                    provider.PolicyBindingProviderGetter
 }
 
 func loadKubermaticConfiguration(filename string) (*kubermaticv1.KubermaticConfiguration, error) {

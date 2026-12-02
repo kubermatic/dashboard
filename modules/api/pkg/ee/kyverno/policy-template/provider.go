@@ -26,26 +26,40 @@ package policytemplate
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"k8c.io/dashboard/v2/pkg/provider"
+	"k8c.io/dashboard/v2/pkg/provider/kubernetes"
 	kubermaticv1 "k8c.io/kubermatic/sdk/v2/apis/kubermatic/v1"
 
+	restclient "k8s.io/client-go/rest"
 	ctrlruntimeclient "sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 type PolicyTemplateProvider struct {
-	privilegedClient ctrlruntimeclient.Client
+	// createMasterImpersonatedClient is used as a ground for impersonation
+	// whenever a connection to the master API server is required
+	createMasterImpersonatedClient kubernetes.ImpersonationClient
+	privilegedClient               ctrlruntimeclient.Client
 }
 
-func NewPolicyTemplateProvider(privilegedClient ctrlruntimeclient.Client) *PolicyTemplateProvider {
+var _ provider.PolicyTemplateProvider = &PolicyTemplateProvider{}
+
+func NewPolicyTemplateProvider(createMasterImpersonatedClient kubernetes.ImpersonationClient, privilegedClient ctrlruntimeclient.Client) *PolicyTemplateProvider {
 	return &PolicyTemplateProvider{
-		privilegedClient: privilegedClient,
+		createMasterImpersonatedClient: createMasterImpersonatedClient,
+		privilegedClient:               privilegedClient,
 	}
 }
 
-func (p *PolicyTemplateProvider) CreateUnsecured(ctx context.Context, policyTemplate *kubermaticv1.PolicyTemplate) (*kubermaticv1.PolicyTemplate, error) {
-	if err := p.privilegedClient.Create(ctx, policyTemplate); err != nil {
+func (p *PolicyTemplateProvider) Create(ctx context.Context, userInfo *provider.UserInfo, policyTemplate *kubermaticv1.PolicyTemplate) (*kubermaticv1.PolicyTemplate, error) {
+	client, err := p.getClient(userInfo)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := client.Create(ctx, policyTemplate); err != nil {
 		return nil, err
 	}
 
@@ -70,8 +84,11 @@ func (p *PolicyTemplateProvider) GetUnsecured(ctx context.Context, policyTemplat
 	return policyTemplate, nil
 }
 
-func (p *PolicyTemplateProvider) PatchUnsecured(ctx context.Context, user *provider.UserInfo, updatedpolicyTemplate *kubermaticv1.PolicyTemplate) (*kubermaticv1.PolicyTemplate, error) {
-	client := p.privilegedClient
+func (p *PolicyTemplateProvider) Patch(ctx context.Context, userInfo *provider.UserInfo, updatedpolicyTemplate *kubermaticv1.PolicyTemplate) (*kubermaticv1.PolicyTemplate, error) {
+	client, err := p.getClient(userInfo)
+	if err != nil {
+		return nil, err
+	}
 
 	existing := &kubermaticv1.PolicyTemplate{}
 
@@ -81,30 +98,48 @@ func (p *PolicyTemplateProvider) PatchUnsecured(ctx context.Context, user *provi
 
 	updated := existing.DeepCopy()
 	updated.Spec = updatedpolicyTemplate.Spec
-	if updated.Spec.ProjectID == existing.Spec.ProjectID || user.IsAdmin {
+	if updated.Spec.ProjectID == existing.Spec.ProjectID || userInfo.IsAdmin {
 		if err := client.Patch(ctx, updated, ctrlruntimeclient.MergeFrom(existing)); err != nil {
 			return nil, err
 		}
 	} else {
-		return nil, fmt.Errorf("user %s is not allowed to update the policy template %s", user.Email, updatedpolicyTemplate.Name)
+		return nil, fmt.Errorf("user %s is not allowed to update the policy template %s", userInfo.Email, updatedpolicyTemplate.Name)
 	}
 
 	return updated, nil
 }
 
-func (p *PolicyTemplateProvider) DeleteUnsecured(ctx context.Context, policyTemplateName string, projectID string, user *provider.UserInfo) error {
-	client := p.privilegedClient
+func (p *PolicyTemplateProvider) Delete(ctx context.Context, userInfo *provider.UserInfo, policyTemplateName string, projectID string) error {
+	client, err := p.getClient(userInfo)
+	if err != nil {
+		return err
+	}
 
 	existing := &kubermaticv1.PolicyTemplate{}
 	if err := client.Get(ctx, ctrlruntimeclient.ObjectKey{Name: policyTemplateName}, existing); err != nil {
 		return err
 	}
-	if existing.Spec.ProjectID == projectID || (user.IsAdmin && projectID == "") {
+	if existing.Spec.ProjectID == projectID || (userInfo.IsAdmin && projectID == "") {
 		if err := client.Delete(ctx, existing); err != nil {
 			return err
 		}
 	} else {
-		return fmt.Errorf("user %s is not allowed to delete the policy template %s", user.Email, policyTemplateName)
+		return fmt.Errorf("user %s is not allowed to delete the policy template %s", userInfo.Email, policyTemplateName)
 	}
 	return nil
+}
+
+// getClient returns the privileged client for admins and an impersonated client for everyone else.
+func (p *PolicyTemplateProvider) getClient(userInfo *provider.UserInfo) (ctrlruntimeclient.Client, error) {
+	if userInfo == nil {
+		return nil, errors.New("a user is missing but required")
+	}
+	if userInfo.IsAdmin {
+		return p.privilegedClient, nil
+	}
+
+	return p.createMasterImpersonatedClient(restclient.ImpersonationConfig{
+		UserName: userInfo.Email,
+		Groups:   userInfo.Groups,
+	})
 }
