@@ -102,7 +102,7 @@ func ListEndpoint(ctx context.Context, request interface{}, userInfoGetter provi
 	user, err := userInfoGetter(ctx, req.ProjectID)
 
 	if err != nil {
-		return nil, err
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
 	if req.ProjectID == "" && !user.IsAdmin {
@@ -166,7 +166,7 @@ func GetEndpoint(ctx context.Context, request interface{}, userInfoGetter provid
 	user, err := userInfoGetter(ctx, req.ProjectID)
 
 	if err != nil {
-		return nil, err
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
 	if req.ProjectID == "" && !user.IsAdmin {
@@ -225,7 +225,7 @@ func CreateEndpoint(ctx context.Context, request interface{}, userInfoGetter pro
 
 	userInfo, err := userInfoGetter(ctx, req.Body.Spec.ProjectID)
 	if err != nil {
-		return nil, err
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
 	if req.Body.Spec.Visibility == globalVisibility {
@@ -286,7 +286,7 @@ func PatchEndpoint(ctx context.Context, request interface{}, userInfoGetter prov
 
 	userInfo, err := userInfoGetter(ctx, req.Spec.ProjectID)
 	if err != nil {
-		return nil, err
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
 	if req.Spec.Visibility == globalVisibility {
@@ -348,7 +348,7 @@ func DeleteEndpoint(ctx context.Context, request interface{}, userInfoGetter pro
 	userInfo, err := userInfoGetter(ctx, req.ProjectID)
 
 	if err != nil {
-		return err
+		return common.KubernetesErrorToHTTPError(err)
 	}
 
 	if err := permission.RequireWrite(userInfo, req.ProjectID, "delete policy templates"); err != nil {
