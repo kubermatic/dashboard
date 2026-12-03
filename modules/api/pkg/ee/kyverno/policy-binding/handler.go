@@ -34,6 +34,7 @@ import (
 
 	apiv1 "k8c.io/dashboard/v2/pkg/api/v1"
 	apiv2 "k8c.io/dashboard/v2/pkg/api/v2"
+	"k8c.io/dashboard/v2/pkg/ee/kyverno/permission"
 	"k8c.io/dashboard/v2/pkg/handler/middleware"
 	"k8c.io/dashboard/v2/pkg/handler/v1/common"
 	"k8c.io/dashboard/v2/pkg/provider"
@@ -42,7 +43,6 @@ import (
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	ctrlruntimeclient "sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 // listPolicyBindingReq defines HTTP request for getting a list of policy bindings
@@ -156,17 +156,16 @@ func ListEndpoint(ctx context.Context, request interface{}, userInfoGetter provi
 		return nil, err
 	}
 
-	if req.ProjectID == "" && !user.IsAdmin {
-		return nil, fmt.Errorf("project_id parameter is required for non-admin users.")
+	if err := permission.RequireRead(user, req.ProjectID, "list policy bindings"); err != nil {
+		return nil, err
 	}
 
-	privilegedClusterProvider := ctx.Value(middleware.PrivilegedClusterProviderContextKey).(provider.PrivilegedClusterProvider)
-	seedClient := privilegedClusterProvider.GetSeedClusterAdminRuntimeClient()
-	policyBindingList := &kubermaticv1.PolicyBindingList{}
+	policyBindingProvider := ctx.Value(middleware.PolicyBindingProviderContextKey).(provider.PolicyBindingProvider)
 	namespace := fmt.Sprintf("cluster-%s", req.ClusterID)
 
-	if err := seedClient.List(ctx, policyBindingList, ctrlruntimeclient.InNamespace(namespace)); err != nil {
-		return nil, err
+	policyBindingList, err := policyBindingProvider.List(ctx, user, namespace)
+	if err != nil {
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
 	res := []*apiv2.PolicyBinding{}
@@ -211,15 +210,14 @@ func GetEndpoint(ctx context.Context, request interface{}, userInfoGetter provid
 		return nil, err
 	}
 
-	if req.ProjectID == "" && !user.IsAdmin {
-		return nil, fmt.Errorf("project_id parameter is required for non-admin users.")
-	}
-	privilegedClusterProvider := ctx.Value(middleware.PrivilegedClusterProviderContextKey).(provider.PrivilegedClusterProvider)
-	seedClient := privilegedClusterProvider.GetSeedClusterAdminRuntimeClient()
-	policyBinding := &kubermaticv1.PolicyBinding{}
-	namespace := fmt.Sprintf("cluster-%s", req.ClusterID)
-	if err := seedClient.Get(ctx, ctrlruntimeclient.ObjectKey{Namespace: namespace, Name: req.PolicyBindingName}, policyBinding); err != nil {
+	if err := permission.RequireRead(user, req.ProjectID, "get policy bindings"); err != nil {
 		return nil, err
+	}
+	policyBindingProvider := ctx.Value(middleware.PolicyBindingProviderContextKey).(provider.PolicyBindingProvider)
+	namespace := fmt.Sprintf("cluster-%s", req.ClusterID)
+	policyBinding, err := policyBindingProvider.Get(ctx, user, namespace, req.PolicyBindingName)
+	if err != nil {
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
 	return &apiv2.PolicyBinding{
@@ -255,8 +253,6 @@ func DecodeGetPolicyBindingReq(ctx context.Context, r *http.Request) (interface{
 
 func CreateEndpoint(ctx context.Context, request interface{}, userInfoGetter provider.UserInfoGetter) (interface{}, error) {
 	req, ok := request.(createPolicyBindingReq)
-	privilegedClusterProvider := ctx.Value(middleware.PrivilegedClusterProviderContextKey).(provider.PrivilegedClusterProvider)
-	seedClient := privilegedClusterProvider.GetSeedClusterAdminRuntimeClient()
 	if !ok {
 		return nil, utilerrors.NewBadRequest("invalid request")
 	}
@@ -266,8 +262,8 @@ func CreateEndpoint(ctx context.Context, request interface{}, userInfoGetter pro
 		return nil, err
 	}
 
-	if !userInfo.Roles.Has("owners") && !userInfo.IsAdmin {
-		return nil, fmt.Errorf("Only admins and project owners can create policy bindings")
+	if err := permission.RequireWrite(userInfo, req.ProjectID, "create policy bindings"); err != nil {
+		return nil, err
 	}
 
 	policyBindingSpec := req.Body.Spec.DeepCopy()
@@ -280,8 +276,10 @@ func CreateEndpoint(ctx context.Context, request interface{}, userInfoGetter pro
 		},
 		Spec: *policyBindingSpec,
 	}
-	if err := seedClient.Create(ctx, policyBinding); err != nil {
-		return nil, err
+	policyBindingProvider := ctx.Value(middleware.PolicyBindingProviderContextKey).(provider.PolicyBindingProvider)
+	policyBinding, err = policyBindingProvider.Create(ctx, userInfo, policyBinding)
+	if err != nil {
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
 	return &apiv2.PolicyBinding{
@@ -325,26 +323,26 @@ func PatchEndpoint(ctx context.Context, request interface{}, userInfoGetter prov
 		return nil, err
 	}
 
-	if !userInfo.Roles.Has("owners") && !userInfo.IsAdmin {
-		return nil, fmt.Errorf("Only admins and project owners can update policy bindings")
+	if err := permission.RequireWrite(userInfo, req.ProjectID, "update policy bindings"); err != nil {
+		return nil, err
 	}
 
-	privilegedClusterProvider := ctx.Value(middleware.PrivilegedClusterProviderContextKey).(provider.PrivilegedClusterProvider)
-	seedClient := privilegedClusterProvider.GetSeedClusterAdminRuntimeClient()
+	policyBindingProvider := ctx.Value(middleware.PolicyBindingProviderContextKey).(provider.PolicyBindingProvider)
 
 	policyBindingSpec := req.Body.Spec.DeepCopy()
 	namespace := fmt.Sprintf("cluster-%s", req.ClusterID)
 
-	existing := &kubermaticv1.PolicyBinding{}
-	if err := seedClient.Get(ctx, ctrlruntimeclient.ObjectKey{Namespace: namespace, Name: req.PolicyBindingName}, existing); err != nil {
-		return nil, err
+	existing, err := policyBindingProvider.Get(ctx, userInfo, namespace, req.PolicyBindingName)
+	if err != nil {
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
 	updated := existing.DeepCopy()
 	updated.Spec = *policyBindingSpec
 
-	if err := seedClient.Patch(ctx, updated, ctrlruntimeclient.MergeFrom(existing)); err != nil {
-		return nil, err
+	updated, err = policyBindingProvider.Update(ctx, userInfo, updated)
+	if err != nil {
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
 	return &apiv2.PolicyBinding{
@@ -393,25 +391,24 @@ func DeleteEndpoint(ctx context.Context, request interface{}, userInfoGetter pro
 		return err
 	}
 
-	if !userInfo.Roles.Has("owners") && !userInfo.IsAdmin {
-		return fmt.Errorf("Only admins and project owners can delete policy template")
+	if err := permission.RequireWrite(userInfo, req.ProjectID, "delete policy bindings"); err != nil {
+		return err
 	}
 
-	privilegedClusterProvider := ctx.Value(middleware.PrivilegedClusterProviderContextKey).(provider.PrivilegedClusterProvider)
-	seedClient := privilegedClusterProvider.GetSeedClusterAdminRuntimeClient()
+	policyBindingProvider := ctx.Value(middleware.PolicyBindingProviderContextKey).(provider.PolicyBindingProvider)
 
 	namespace := fmt.Sprintf("cluster-%s", req.ClusterID)
 
-	existing := &kubermaticv1.PolicyBinding{}
-	if err := seedClient.Get(ctx, ctrlruntimeclient.ObjectKey{Namespace: namespace, Name: req.PolicyBindingName}, existing); err != nil {
+	existing, err := policyBindingProvider.Get(ctx, userInfo, namespace, req.PolicyBindingName)
+	if err != nil {
 		if apierrors.IsNotFound(err) {
 			return nil
 		}
-		return err
+		return common.KubernetesErrorToHTTPError(err)
 	}
 
-	if err := seedClient.Delete(ctx, existing); err != nil {
-		return err
+	if err := policyBindingProvider.Delete(ctx, userInfo, existing); err != nil {
+		return common.KubernetesErrorToHTTPError(err)
 	}
 
 	return nil

@@ -79,6 +79,9 @@ const (
 	// PrivilegedConstraintProviderContextKey key under which the current PrivilegedConstraintProvider is kept in the ctx.
 	PrivilegedConstraintProviderContextKey kubermaticcontext.Key = "privileged-constraint-provider"
 
+	// PolicyBindingProviderContextKey key under which the current PolicyBindingProvider is kept in the ctx.
+	PolicyBindingProviderContextKey kubermaticcontext.Key = "policybinding-provider"
+
 	// AlertmanagerProviderContextKey key under which the current AlertmanagerProvider is kept in the ctx.
 	AlertmanagerProviderContextKey kubermaticcontext.Key = "alertmanager-provider"
 
@@ -543,6 +546,57 @@ func getConstraintProvider(ctx context.Context, clusterProviderGetter provider.C
 	}
 
 	return constraintProviderGetter(seed)
+}
+
+// PolicyBindings is a middleware that injects the PolicyBindingProvider of the cluster's seed into the ctx.
+func PolicyBindings(clusterProviderGetter provider.ClusterProviderGetter, policyBindingProviderGetter provider.PolicyBindingProviderGetter, seedsGetter provider.SeedsGetter) endpoint.Middleware {
+	return func(next endpoint.Endpoint) endpoint.Endpoint {
+		return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+			getter, ok := request.(seedClusterGetter)
+			if !ok {
+				return nil, utilerrors.NewBadRequest("invalid request")
+			}
+			seedCluster := getter.GetSeedCluster()
+
+			seeds, err := seedsGetter()
+			if err != nil {
+				return nil, err
+			}
+
+			seed, err := getSeedForCluster(ctx, seeds, clusterProviderGetter, seedCluster.ClusterID)
+			if err != nil {
+				return nil, err
+			}
+
+			policyBindingProvider, err := policyBindingProviderGetter(seed)
+			if err != nil {
+				return nil, err
+			}
+			ctx = context.WithValue(ctx, PolicyBindingProviderContextKey, policyBindingProvider)
+			return next(ctx, request)
+		}
+	}
+}
+
+// getSeedForCluster returns the seed that hosts the cluster with the given ID.
+func getSeedForCluster(ctx context.Context, seeds map[string]*kubermaticv1.Seed, clusterProviderGetter provider.ClusterProviderGetter, clusterID string) (*kubermaticv1.Seed, error) {
+	for _, seed := range seeds {
+		if seed.Status.Phase == kubermaticv1.SeedInvalidPhase {
+			log.Logger.Warnf("skipping seed %s as it is in an invalid phase", seed.Name)
+			continue
+		}
+
+		clusterProvider, err := clusterProviderGetter(seed)
+		if err != nil {
+			// if one or more Seeds are bad, continue with the request, log that a Seed is in error
+			log.Logger.Warnw("error getting cluster provider", "cluster", clusterID, "seed", seed.Name, "error", err)
+			continue
+		}
+		if clusterProvider.IsCluster(ctx, clusterID) {
+			return seed, nil
+		}
+	}
+	return nil, utilerrors.NewNotFound("cluster", clusterID)
 }
 
 // Alertmanagers is a middleware that injects the current AlertmanagerProvider into the ctx.

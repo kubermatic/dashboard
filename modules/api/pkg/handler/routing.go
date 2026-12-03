@@ -227,6 +227,7 @@ type RoutingParams struct {
 	EtcdRestoreProjectProviderGetter               provider.EtcdRestoreProjectProviderGetter
 	BackupStorageProvider                          provider.BackupStorageProvider
 	PolicyTemplateProvider                         provider.PolicyTemplateProvider
+	PolicyBindingProviderGetter                    provider.PolicyBindingProviderGetter
 	BackupCredentialsProviderGetter                provider.BackupCredentialsProviderGetter
 	PrivilegedMLAAdminSettingProviderGetter        provider.PrivilegedMLAAdminSettingProviderGetter
 	SeedProvider                                   provider.SeedProvider

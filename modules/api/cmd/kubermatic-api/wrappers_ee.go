@@ -26,6 +26,7 @@ import (
 	"k8c.io/dashboard/v2/pkg/provider"
 	"k8c.io/dashboard/v2/pkg/provider/kubernetes"
 
+	"k8s.io/apimachinery/pkg/api/meta"
 	ctrlruntimeclient "sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -53,6 +54,10 @@ func backupStorageProviderFactory(createMasterImpersonatedClient kubernetes.Impe
 	return eeapi.BackupStorageProviderFactory(createMasterImpersonatedClient, privilegedClient)
 }
 
-func policyTemplateProviderFactory(privilegedClient ctrlruntimeclient.Client) provider.PolicyTemplateProvider {
-	return eeapi.PolicyTemplateProviderFactory(privilegedClient)
+func policyTemplateProviderFactory(createMasterImpersonatedClient kubernetes.ImpersonationClient, privilegedClient ctrlruntimeclient.Client) provider.PolicyTemplateProvider {
+	return eeapi.PolicyTemplateProviderFactory(createMasterImpersonatedClient, privilegedClient)
+}
+
+func policyBindingProviderFactory(mapper meta.RESTMapper, seedKubeconfigGetter provider.SeedKubeconfigGetter) provider.PolicyBindingProviderGetter {
+	return eeapi.PolicyBindingProviderFactory(mapper, seedKubeconfigGetter)
 }
