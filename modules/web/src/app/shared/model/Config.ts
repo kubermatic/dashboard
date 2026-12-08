@@ -69,6 +69,7 @@ export interface UserGroupConfig {
   owners?: GroupConfig;
   editors?: GroupConfig;
   viewers?: GroupConfig;
+  projectmanagers?: GroupConfig;
 }
 
 export interface Viewable {
@@ -88,7 +89,7 @@ export class GroupConfig {
   rbac?: RBAC;
   backups?: Backups;
   clusterbackups?: ClusterBackupsConfig;
-  kyvernoPolicies?: KyvernoPoliciesConfig;
+  kyvernopolicies?: KyvernoPoliciesConfig;
 }
 
 export class Projects implements Viewable {

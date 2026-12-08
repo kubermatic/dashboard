@@ -27,7 +27,8 @@ import {KyvernoService} from '@app/core/services/kyverno';
 import {NotificationService} from '@app/core/services/notification';
 import {UserService} from '@app/core/services/user';
 import {PolicyBinding, PolicyTemplate} from '@app/shared/entity/kyverno';
-import {Group} from '@app/shared/utils/member';
+import {MemberUtils, Permission} from '@app/shared/utils/member';
+import {View} from '@app/shared/entity/common';
 import {filter, Subject, switchMap, take, takeUntil} from 'rxjs';
 import _ from 'lodash';
 import {Cluster} from '@app/shared/entity/cluster';
@@ -58,7 +59,7 @@ export class KyvernoClusterPoliciesListComponent implements OnInit, OnDestroy {
   policyBindings: PolicyBinding[] = [];
   columns = ['name', 'category', 'namespace', 'view'];
   loadingTemplates = false;
-  hasOwnerRole = false;
+  hasEditPermission = false;
   nameSpaces: string[] = [];
 
   constructor(
@@ -78,13 +79,10 @@ export class KyvernoClusterPoliciesListComponent implements OnInit, OnDestroy {
     this._getClusterNamespaces();
 
     this._userService.currentUser.pipe(takeUntil(this._unsubscribe)).subscribe(user => {
-      if (user.isAdmin) {
-        this.hasOwnerRole = true;
-      } else {
-        this.hasOwnerRole = user.projects.some(
-          project => project.id === this.projectID && project.group === Group.Owner
-        );
-      }
+      const groupConfig = this._userService.getCurrentUserGroupConfig(
+        MemberUtils.getGroupInProject(user, this.projectID)
+      );
+      this.hasEditPermission = MemberUtils.hasPermission(user, groupConfig, View.KyvernoPolicies, Permission.Edit);
     });
 
     this._userService.currentUserSettings.pipe(takeUntil(this._unsubscribe)).subscribe(settings => {
@@ -142,9 +140,9 @@ export class KyvernoClusterPoliciesListComponent implements OnInit, OnDestroy {
     const template = this.policyTemplates.find(template => template.name === templateName);
 
     if (!template) {
-      return this.hasOwnerRole && this.isClusterRunning;
+      return this.hasEditPermission && this.isClusterRunning;
     }
-    return this.hasOwnerRole && !template?.spec.enforced && this.isClusterRunning;
+    return this.hasEditPermission && !template?.spec.enforced && this.isClusterRunning;
   }
 
   viewTemplateSpec(templateName: string): void {

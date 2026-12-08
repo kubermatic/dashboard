@@ -32,3 +32,11 @@ func resourceQuotaProviderFactory(_ kubernetes.ImpersonationClient, _ ctrlruntim
 func groupProjectBindingProviderFactory(createMasterImpersonatedClient kubernetes.ImpersonationClient, privilegedClient ctrlruntimeclient.Client) provider.GroupProjectBindingProvider {
 	return nil
 }
+
+func policyTemplateProviderFactory(_ kubernetes.ImpersonationClient, _ ctrlruntimeclient.Client) provider.PolicyTemplateProvider {
+	return nil
+}
+
+func policyBindingProviderGetterFactory(_ kubernetes.ImpersonationClient, _ ctrlruntimeclient.Client) provider.PolicyBindingProviderGetter {
+	return nil
+}
