@@ -84,6 +84,15 @@ func genBinding(name, clusterID, templateName string) *kubermaticv1.PolicyBindin
 	}
 }
 
+// genGlobalTemplate returns a Global template with the given project selector, nil for no target.
+func genGlobalTemplate(name string, selector *metav1.LabelSelector) *kubermaticv1.PolicyTemplate {
+	template := genTemplate(name, "Global", "", nil)
+	if selector != nil {
+		template.Spec.Target = &kubermaticv1.PolicyTemplateTarget{ProjectSelector: selector}
+	}
+	return template
+}
+
 // baseObjects returns two projects with one cluster each, templates of every kind and one binding per cluster.
 func baseObjects() []ctrlruntimeclient.Object {
 	return []ctrlruntimeclient.Object{
@@ -96,6 +105,12 @@ func baseObjects() []ctrlruntimeclient.Object {
 		genTemplate("pt-b", "Project", projectB, nil),
 		genTemplate("pt-global-match", "Global", "", map[string]string{"team": "a"}),
 		genTemplate("pt-global-nomatch", "Global", "", map[string]string{"team": "b"}),
+		// only one of the two labels matches projectA, so it doesn't match
+		genGlobalTemplate("pt-global-partial", &metav1.LabelSelector{MatchLabels: map[string]string{"team": "a", "env": "prod"}}),
+		genGlobalTemplate("pt-global-expr", &metav1.LabelSelector{MatchExpressions: []metav1.LabelSelectorRequirement{
+			{Key: "team", Operator: metav1.LabelSelectorOpIn, Values: []string{"a"}},
+		}}),
+		genGlobalTemplate("pt-global-all", nil),
 		genTemplate("pt-cluster", "Cluster", "", nil),
 		genBinding("pb-a", clusterA, "pt-a"),
 		genBinding("pb-b", clusterB, "pt-b"),
@@ -245,9 +260,38 @@ func TestPolicyBindingEndpoints(t *testing.T) {
 			verify: expectNoBinding("pb-new", clusterA),
 		},
 		{
+			name: "creating with a template being deleted returns 400", caller: editor, method: http.MethodPost, url: bindingsURL(projectA, clusterA), body: createBody("pt-deleting"),
+			extraObjects: []ctrlruntimeclient.Object{
+				func() *kubermaticv1.PolicyTemplate {
+					template := genTemplate("pt-deleting", "Project", projectA, nil)
+					template.DeletionTimestamp = &metav1.Time{Time: test.DefaultCreationTimestamp()}
+					// the fake client refuses objects with a deletion timestamp and no finalizer
+					template.Finalizers = []string{"test"}
+					return template
+				}(),
+			},
+			httpStatus: http.StatusBadRequest, bodyContains: `policy template \"pt-deleting\" not found`,
+			verify: expectNoBinding("pb-new", clusterA),
+		},
+		{
 			name: "creating with a Global template that doesn't match returns 400", caller: editor, method: http.MethodPost, url: bindingsURL(projectA, clusterA), body: createBody("pt-global-nomatch"),
 			httpStatus: http.StatusBadRequest,
 			verify:     expectNoBinding("pb-new", clusterA),
+		},
+		{
+			name: "creating with a Global template where only one label matches returns 400", caller: editor, method: http.MethodPost, url: bindingsURL(projectA, clusterA), body: createBody("pt-global-partial"),
+			httpStatus: http.StatusBadRequest, bodyContains: `policy template \"pt-global-partial\" not found`,
+			verify: expectNoBinding("pb-new", clusterA),
+		},
+		{
+			name: "creating with a Global template matching with an expression succeeds", caller: editor, method: http.MethodPost, url: bindingsURL(projectA, clusterA), body: createBody("pt-global-expr"),
+			httpStatus: http.StatusOK,
+			verify:     expectBinding("pb-new", clusterA, "pt-global-expr"),
+		},
+		{
+			name: "creating with a Global template without a selector succeeds", caller: editor, method: http.MethodPost, url: bindingsURL(projectA, clusterA), body: createBody("pt-global-all"),
+			httpStatus: http.StatusOK,
+			verify:     expectBinding("pb-new", clusterA, "pt-global-all"),
 		},
 		{
 			name: "admin creating with a Cluster template returns 400", caller: admin, method: http.MethodPost, url: bindingsURL(projectA, clusterA), body: createBody("pt-cluster"),

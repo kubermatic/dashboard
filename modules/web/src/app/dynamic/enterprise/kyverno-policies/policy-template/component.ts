@@ -69,7 +69,9 @@ export class KyvernoPoliciyTemplateListComponent implements OnInit, OnDestroy {
   policyTemplates: PolicyTemplate[] = [];
   columns = ['status', 'name', 'default', 'enforce', 'category', 'scope', 'actions'];
   loadingTemplates = false;
-  hasEditPermission = false;
+  canCreate = false;
+  canEdit = false;
+  canDelete = false;
   scopes = Scopes;
 
   constructor(
@@ -109,7 +111,9 @@ export class KyvernoPoliciyTemplateListComponent implements OnInit, OnDestroy {
       const groupConfig = this._userService.getCurrentUserGroupConfig(
         MemberUtils.getGroupInProject(user, this.projectID)
       );
-      this.hasEditPermission = MemberUtils.hasPermission(user, groupConfig, View.KyvernoPolicies, Permission.Edit);
+      this.canCreate = MemberUtils.hasPermission(user, groupConfig, View.KyvernoPolicies, Permission.Create);
+      this.canEdit = MemberUtils.hasPermission(user, groupConfig, View.KyvernoPolicies, Permission.Edit);
+      this.canDelete = MemberUtils.hasPermission(user, groupConfig, View.KyvernoPolicies, Permission.Delete);
     });
 
     this._userService.currentUserSettings.pipe(takeUntil(this._unsubscribe)).subscribe(settings => {
@@ -124,14 +128,15 @@ export class KyvernoPoliciyTemplateListComponent implements OnInit, OnDestroy {
   }
 
   isToggleDisabled(template: PolicyTemplate): boolean {
-    return (
-      !this.hasEditPermission ||
-      (this.hasEditPermission && template.spec.visibility === Scopes.Global && !!this.projectID)
-    );
+    return !this.canEdit || (template.spec.visibility === Scopes.Global && !!this.projectID);
   }
 
-  getDisabledActionTooltip(template: PolicyTemplate): string {
-    if (!this.hasEditPermission) {
+  isDeleteDisabled(template: PolicyTemplate): boolean {
+    return !this.canDelete || (template.spec.visibility === Scopes.Global && !!this.projectID);
+  }
+
+  getDisabledActionTooltip(template: PolicyTemplate, hasPermission: boolean): string {
+    if (!hasPermission) {
       return this.DISABLED_TOOLTIP_MESSAGE;
     }
     if (template.spec.visibility === Scopes.Global && !!this.projectID) {

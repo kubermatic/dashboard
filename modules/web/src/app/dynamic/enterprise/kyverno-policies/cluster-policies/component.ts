@@ -59,7 +59,8 @@ export class KyvernoClusterPoliciesListComponent implements OnInit, OnDestroy {
   policyBindings: PolicyBinding[] = [];
   columns = ['name', 'category', 'namespace', 'view'];
   loadingTemplates = false;
-  hasEditPermission = false;
+  canCreate = false;
+  canDelete = false;
   nameSpaces: string[] = [];
 
   constructor(
@@ -82,7 +83,8 @@ export class KyvernoClusterPoliciesListComponent implements OnInit, OnDestroy {
       const groupConfig = this._userService.getCurrentUserGroupConfig(
         MemberUtils.getGroupInProject(user, this.projectID)
       );
-      this.hasEditPermission = MemberUtils.hasPermission(user, groupConfig, View.KyvernoPolicies, Permission.Edit);
+      this.canCreate = MemberUtils.hasPermission(user, groupConfig, View.KyvernoPolicies, Permission.Create);
+      this.canDelete = MemberUtils.hasPermission(user, groupConfig, View.KyvernoPolicies, Permission.Delete);
     });
 
     this._userService.currentUserSettings.pipe(takeUntil(this._unsubscribe)).subscribe(settings => {
@@ -140,9 +142,9 @@ export class KyvernoClusterPoliciesListComponent implements OnInit, OnDestroy {
     const template = this.policyTemplates.find(template => template.name === templateName);
 
     if (!template) {
-      return this.hasEditPermission && this.isClusterRunning;
+      return this.canDelete && this.isClusterRunning;
     }
-    return this.hasEditPermission && !template?.spec.enforced && this.isClusterRunning;
+    return this.canDelete && !template?.spec.enforced && this.isClusterRunning;
   }
 
   viewTemplateSpec(templateName: string): void {

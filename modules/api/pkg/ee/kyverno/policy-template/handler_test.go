@@ -75,6 +75,15 @@ func genTemplate(name, visibility, projectID string, matchLabels map[string]stri
 	return template
 }
 
+// genGlobalTemplate returns a Global template with the given project selector, nil for no target.
+func genGlobalTemplate(name string, selector *metav1.LabelSelector) *kubermaticv1.PolicyTemplate {
+	template := genTemplate(name, "Global", "", nil)
+	if selector != nil {
+		template.Spec.Target = &kubermaticv1.PolicyTemplateTarget{ProjectSelector: selector}
+	}
+	return template
+}
+
 // baseObjects returns two projects and templates of every kind.
 func baseObjects() []ctrlruntimeclient.Object {
 	return []ctrlruntimeclient.Object{
@@ -84,6 +93,12 @@ func baseObjects() []ctrlruntimeclient.Object {
 		genTemplate("pt-b", "Project", projectB, nil),
 		genTemplate("pt-global-match", "Global", "", map[string]string{"team": "a"}),
 		genTemplate("pt-global-nomatch", "Global", "", map[string]string{"team": "b"}),
+		// only one of the two labels matches projectA, so it doesn't match
+		genGlobalTemplate("pt-global-partial", &metav1.LabelSelector{MatchLabels: map[string]string{"team": "a", "env": "prod"}}),
+		genGlobalTemplate("pt-global-expr", &metav1.LabelSelector{MatchExpressions: []metav1.LabelSelectorRequirement{
+			{Key: "team", Operator: metav1.LabelSelectorOpIn, Values: []string{"a"}},
+		}}),
+		genGlobalTemplate("pt-global-all", nil),
 		genTemplate("pt-cluster", "Cluster", "", nil),
 	}
 }
@@ -134,9 +149,9 @@ func TestPolicyTemplateEndpoints(t *testing.T) {
 		verify func(t *testing.T, masterClient ctrlruntimeclient.Client)
 	}{
 		// list
-		{name: "editor lists the project's templates", caller: editor, method: http.MethodGet, url: templatesURL + projectAQuery, httpStatus: http.StatusOK, listed: []string{"pt-a", "pt-global-match"}},
-		{name: "viewer lists the project's templates", caller: viewer, method: http.MethodGet, url: templatesURL + projectAQuery, httpStatus: http.StatusOK, listed: []string{"pt-a", "pt-global-match"}},
-		{name: "admin without a project lists the Global templates", caller: admin, method: http.MethodGet, url: templatesURL, httpStatus: http.StatusOK, listed: []string{"pt-global-match", "pt-global-nomatch"}},
+		{name: "editor lists the project's templates", caller: editor, method: http.MethodGet, url: templatesURL + projectAQuery, httpStatus: http.StatusOK, listed: []string{"pt-a", "pt-global-match", "pt-global-expr", "pt-global-all"}},
+		{name: "viewer lists the project's templates", caller: viewer, method: http.MethodGet, url: templatesURL + projectAQuery, httpStatus: http.StatusOK, listed: []string{"pt-a", "pt-global-match", "pt-global-expr", "pt-global-all"}},
+		{name: "admin without a project lists the Global templates", caller: admin, method: http.MethodGet, url: templatesURL, httpStatus: http.StatusOK, listed: []string{"pt-global-match", "pt-global-nomatch", "pt-global-partial", "pt-global-expr", "pt-global-all"}},
 		{name: "non-admin without a project gets 400", caller: editor, method: http.MethodGet, url: templatesURL, httpStatus: http.StatusBadRequest},
 		{name: "project manager cannot list", caller: pm, method: http.MethodGet, url: templatesURL + projectAQuery, httpStatus: http.StatusForbidden, bodyContains: "list policy templates"},
 		{name: "non-member cannot list", caller: nonMember, method: http.MethodGet, url: templatesURL + projectAQuery, httpStatus: http.StatusForbidden, bodyContains: "doesn't belong to project"},
@@ -144,11 +159,15 @@ func TestPolicyTemplateEndpoints(t *testing.T) {
 		// get
 		{name: "viewer gets a template of the project", caller: viewer, method: http.MethodGet, url: templatesURL + "/pt-a" + projectAQuery, httpStatus: http.StatusOK, bodyContains: `"pt-a"`},
 		{name: "editor gets a matching Global template", caller: editor, method: http.MethodGet, url: templatesURL + "/pt-global-match" + projectAQuery, httpStatus: http.StatusOK},
-		{name: "editor gets 404 for a template of another project", caller: editor, method: http.MethodGet, url: templatesURL + "/pt-b" + projectAQuery, httpStatus: http.StatusNotFound},
+		{name: "editor gets 404 for a template of another project", caller: editor, method: http.MethodGet, url: templatesURL + "/pt-b" + projectAQuery, httpStatus: http.StatusNotFound, bodyContains: `policy template \"pt-b\" not found`},
 		{name: "editor gets 404 for a Global template that doesn't match", caller: editor, method: http.MethodGet, url: templatesURL + "/pt-global-nomatch" + projectAQuery, httpStatus: http.StatusNotFound},
+		{name: "editor gets a Global template matching with an expression", caller: editor, method: http.MethodGet, url: templatesURL + "/pt-global-expr" + projectAQuery, httpStatus: http.StatusOK},
+		{name: "editor gets a Global template without a selector", caller: editor, method: http.MethodGet, url: templatesURL + "/pt-global-all" + projectAQuery, httpStatus: http.StatusOK},
+		{name: "editor gets 404 for a Global template where only one label matches", caller: editor, method: http.MethodGet, url: templatesURL + "/pt-global-partial" + projectAQuery, httpStatus: http.StatusNotFound},
 		{name: "editor gets 404 for a Cluster template", caller: editor, method: http.MethodGet, url: templatesURL + "/pt-cluster" + projectAQuery, httpStatus: http.StatusNotFound},
-		{name: "editor gets 404 for a missing template", caller: editor, method: http.MethodGet, url: templatesURL + "/missing" + projectAQuery, httpStatus: http.StatusNotFound},
+		{name: "editor gets 404 for a missing template", caller: editor, method: http.MethodGet, url: templatesURL + "/missing" + projectAQuery, httpStatus: http.StatusNotFound, bodyContains: `policy template \"missing\" not found`},
 		{name: "admin without a project gets any template", caller: admin, method: http.MethodGet, url: templatesURL + "/pt-b", httpStatus: http.StatusOK},
+		{name: "admin without a project gets 404 for a missing template", caller: admin, method: http.MethodGet, url: templatesURL + "/missing", httpStatus: http.StatusNotFound, bodyContains: `policy template \"missing\" not found`},
 		{name: "project manager cannot get", caller: pm, method: http.MethodGet, url: templatesURL + "/pt-a" + projectAQuery, httpStatus: http.StatusForbidden},
 
 		// create
@@ -183,6 +202,16 @@ func TestPolicyTemplateEndpoints(t *testing.T) {
 			httpStatus: http.StatusForbidden, bodyContains: "only admins can create policy templates with global visibility", verify: expectNoTemplate("pt-new"),
 		},
 		{
+			name: "admin creating a Project template without a project gets 400", caller: admin, method: http.MethodPost, url: templatesURL,
+			body:       `{"name":"pt-new","spec":{"title":"t","description":"d","visibility":"Project"}}`,
+			httpStatus: http.StatusBadRequest, bodyContains: "ProjectID is required", verify: expectNoTemplate("pt-new"),
+		},
+		{
+			name: "editor creating with a project and a project selector gets 400", caller: editor, method: http.MethodPost, url: templatesURL,
+			body:       `{"name":"pt-new","spec":{"title":"t","description":"d","visibility":"Project","projectID":"` + projectA + `","target":{"projectSelector":{"matchLabels":{"team":"a"}}}}}`,
+			httpStatus: http.StatusBadRequest, bodyContains: "cannot use projectSelector", verify: expectNoTemplate("pt-new"),
+		},
+		{
 			name: "admin creates a Global template", caller: admin, method: http.MethodPost, url: templatesURL,
 			body:       `{"name":"pt-new","spec":{"title":"t","description":"d","visibility":"Global"}}`,
 			httpStatus: http.StatusOK, verify: expectTemplate("pt-new", ""),
@@ -208,6 +237,11 @@ func TestPolicyTemplateEndpoints(t *testing.T) {
 			name: "editor cannot make a template Global", caller: editor, method: http.MethodPatch, url: templatesURL + "/pt-a",
 			body:       `{"spec":{"title":"pt-a","description":"d","visibility":"Global","projectID":"` + projectA + `"}}`,
 			httpStatus: http.StatusForbidden, bodyContains: "only admins", verify: expectTemplate("pt-a", projectA),
+		},
+		{
+			name: "editor patching with a project and a project selector gets 400", caller: editor, method: http.MethodPatch, url: templatesURL + "/pt-a",
+			body:       `{"spec":{"title":"changed","description":"d","visibility":"Project","projectID":"` + projectA + `","target":{"projectSelector":{"matchLabels":{"team":"a"}}}}}`,
+			httpStatus: http.StatusBadRequest, bodyContains: "cannot use projectSelector", verify: expectTemplateTitle("pt-a", "pt-a"),
 		},
 
 		// delete

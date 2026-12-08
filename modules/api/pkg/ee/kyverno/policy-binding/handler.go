@@ -516,6 +516,10 @@ func checkPolicyTemplate(ctx context.Context, projectID, templateName string) er
 		}
 		return common.KubernetesErrorToHTTPError(err)
 	}
+	// A template being deleted is about to disappear together with its bindings.
+	if template.DeletionTimestamp != nil {
+		return notFound
+	}
 
 	project := &kubermaticv1.Project{}
 	if err := masterClient.Get(ctx, types.NamespacedName{Name: projectID}, project); err != nil {

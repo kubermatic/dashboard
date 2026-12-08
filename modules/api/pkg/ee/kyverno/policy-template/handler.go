@@ -40,7 +40,9 @@ import (
 	kubermaticv1 "k8c.io/kubermatic/sdk/v2/apis/kubermatic/v1"
 	utilerrors "k8c.io/kubermatic/v2/pkg/util/errors"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/labels"
 )
 
 // listPolicyTemplateReq defines HTTP request for getting a list of policy templates
@@ -179,9 +181,16 @@ func GetEndpoint(ctx context.Context, request interface{}, userInfoGetter provid
 			return nil, err
 		}
 	}
+	// A missing template and a template the project can't see return the same error, so a caller can't
+	// find out which template names exist in other projects.
+	notFound := utilerrors.NewNotFound("policy template", req.PolicyTemplateName)
+
 	policyTemplate, err := provider.GetUnsecured(ctx, req.PolicyTemplateName)
 
 	if err != nil {
+		if apierrors.IsNotFound(err) {
+			return nil, notFound
+		}
 		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
@@ -194,7 +203,7 @@ func GetEndpoint(ctx context.Context, request interface{}, userInfoGetter provid
 		}
 
 		if !IsVisibleToProject(policyTemplate, project) {
-			return nil, utilerrors.NewNotFound("policy template not found", req.PolicyTemplateName)
+			return nil, notFound
 		}
 	}
 
@@ -237,8 +246,8 @@ func CreateEndpoint(ctx context.Context, request interface{}, userInfoGetter pro
 		return nil, err
 	}
 
-	if req.Body.Spec.ProjectID == "" && req.Body.Spec.Visibility == "Project" {
-		return nil, fmt.Errorf("ProjectID is required for Project visibility")
+	if req.Body.Spec.ProjectID == "" && req.Body.Spec.Visibility == projectVisibility {
+		return nil, utilerrors.NewBadRequest("ProjectID is required for Project visibility")
 	}
 
 	var selector *metav1.LabelSelector
@@ -246,7 +255,7 @@ func CreateEndpoint(ctx context.Context, request interface{}, userInfoGetter pro
 		selector = req.Body.Spec.Target.ProjectSelector
 	}
 	if req.Body.Spec.ProjectID != "" && !kubernetes.IsEmptySelector(selector) {
-		return nil, fmt.Errorf("cannot use projectSelector when projectID is specified")
+		return nil, utilerrors.NewBadRequest("cannot use projectSelector when projectID is specified")
 	}
 
 	policyTemplateSpec := req.Body.Spec.DeepCopy()
@@ -303,7 +312,7 @@ func PatchEndpoint(ctx context.Context, request interface{}, userInfoGetter prov
 		selector = req.Spec.Target.ProjectSelector
 	}
 	if req.Spec.ProjectID != "" && !kubernetes.IsEmptySelector(selector) {
-		return nil, fmt.Errorf("cannot use projectSelector when projectID is specified")
+		return nil, utilerrors.NewBadRequest("cannot use projectSelector when projectID is specified")
 	}
 
 	policyTemplate := &kubermaticv1.PolicyTemplate{
@@ -383,23 +392,22 @@ func IsVisibleToProject(template *kubermaticv1.PolicyTemplate, project *kubermat
 	case projectVisibility:
 		return template.Spec.ProjectID == project.Name
 	case globalVisibility:
-		return HasCommonLabel(template.Spec.Target, project.Labels)
+		return MatchesProjectSelector(template.Spec.Target, project.Labels)
 	default:
 		return false
 	}
 }
 
-func HasCommonLabel(target *kubermaticv1.PolicyTemplateTarget, projectLabel map[string]string) bool {
+func MatchesProjectSelector(target *kubermaticv1.PolicyTemplateTarget, projectLabels map[string]string) bool {
 	if target == nil || IsLabelSelectorEmpty(target.ProjectSelector) {
 		return true
 	}
 
-	for key, val := range target.ProjectSelector.MatchLabels {
-		if projectVal, exists := projectLabel[key]; exists && projectVal == val {
-			return true
-		}
+	selector, err := metav1.LabelSelectorAsSelector(target.ProjectSelector)
+	if err != nil {
+		return false
 	}
-	return false
+	return selector.Matches(labels.Set(projectLabels))
 }
 
 func IsLabelSelectorEmpty(selector *metav1.LabelSelector) bool {
