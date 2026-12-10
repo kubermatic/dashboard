@@ -21,8 +21,9 @@ type DatacenterSpecHetzner struct {
 	// at https://docs.hetzner.com/general/others/data-centers-and-connection/
 	Datacenter string `json:"datacenter,omitempty"`
 
-	// Optional: Detailed location of the datacenter, like "Hamburg" or "Datacenter 7".
-	// For informational purposes only.
+	// Optional: Hetzner location code, e.g. "fsn1". It is used for worker nodes and as the
+	// default location of load balancers created by the Hetzner CCM. If empty, the location
+	// is derived from the datacenter name.
 	Location string `json:"location,omitempty"`
 
 	// Network is the pre-existing Hetzner network in which the machines are running.

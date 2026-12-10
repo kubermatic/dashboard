@@ -32259,7 +32259,7 @@
           "x-go-name": "Datacenter"
         },
         "location": {
-          "description": "Optional: Detailed location of the datacenter, like \"Hamburg\" or \"Datacenter 7\".\nFor informational purposes only.",
+          "description": "Optional: Hetzner location code, e.g. \"fsn1\". It is used for worker nodes and as the\ndefault location of load balancers created by the Hetzner CCM. If empty, the location\nis derived from the datacenter name.",
           "type": "string",
           "x-go-name": "Location"
         },
