@@ -1641,10 +1641,10 @@ honnef.co/go/tools v0.0.0-20190102054323-c2f93a96b099/go.mod h1:rf3lG4BRIbNafJWh
 honnef.co/go/tools v0.0.0-20190523083050-ea95bdfd59fc/go.mod h1:rf3lG4BRIbNafJWhAfAdb/ePZxsR/4RtNHQocxwk9r4=
 k8c.io/kubeone v1.12.3 h1:b+dmLJDsofUiDHzyUmR512wXnF5LDDI1KpHsS/BTbrY=
 k8c.io/kubeone v1.12.3/go.mod h1:saB47KgCNP2028b/ZHZlNal1p7xHqmVfc3LSj+WOW/A=
-k8c.io/kubermatic/sdk/v2 v2.31.5-0.20261211123314-bb66791d7d2a h1:Rt9rj5K9YFlxg+o0RSdIAZVSHAWh2CajKl6msEcqvbo=
-k8c.io/kubermatic/sdk/v2 v2.31.5-0.20261211123314-bb66791d7d2a/go.mod h1:V9vpoAwpqTk8xfmYYJXswbLgmdIE4A83acN9GN89Dc8=
-k8c.io/kubermatic/v2 v2.31.5-0.20261211123314-bb66791d7d2a h1:S3plU2LZ2yIPUeX/S0b84EccuwOL310zixr3D+Kdjvo=
-k8c.io/kubermatic/v2 v2.31.5-0.20261211123314-bb66791d7d2a/go.mod h1:V3Ng89ykY+QGsMHVdPSxtuXXGr7vKWeEDcfzT2lona8=
+k8c.io/kubermatic/sdk/v2 v2.31.5 h1:LaxBN8Gh+Z4VXAU6cuYa9dk2azyFEkhbgV9P4e4jaec=
+k8c.io/kubermatic/sdk/v2 v2.31.5/go.mod h1:V9vpoAwpqTk8xfmYYJXswbLgmdIE4A83acN9GN89Dc8=
+k8c.io/kubermatic/v2 v2.31.5-0.20261211134411-e07fb60a7833 h1:awDZGLnTkKl9VRUoPTNIN8Un8EnRvEjyROnhjctbgyU=
+k8c.io/kubermatic/v2 v2.31.5-0.20261211134411-e07fb60a7833/go.mod h1:V3Ng89ykY+QGsMHVdPSxtuXXGr7vKWeEDcfzT2lona8=
 k8c.io/machine-controller/sdk v1.66.8 h1:VODpjQbz+tsjZVD6mHZwd3llnWTlhG18QHhr4X26PQM=
 k8c.io/machine-controller/sdk v1.66.8/go.mod h1:yOSHvTc8mc/r8VcpXQR+/IQyoEv6d2Q69kZTU/uhpuA=
 k8c.io/operating-system-manager v1.11.10 h1:dxELvnRzIIqvn/qGX5lx4YvAMXLiAxuyJ13rbE0rCqo=
