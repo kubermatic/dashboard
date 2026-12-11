@@ -25,7 +25,7 @@ END OF TERMS AND CONDITIONS
     <button mat-flat-button
             color="quaternary"
             (click)="openAddPolicyDialog()"
-            [disabled]="!hasOwnerRole || !isClusterRunning">
+            [disabled]="!canCreate || !isClusterRunning">
       <i class="km-icon-mask km-icon-add"
          matButtonIcon></i>
       <span>Add Policy</span>

@@ -78,7 +78,7 @@
       "create": true,
       "delete": true
     },
-    "kyvernoPolicies": {
+    "kyvernopolicies": {
       "view": true,
       "edit": true,
       "create": true,
@@ -164,11 +164,11 @@
       "create": true,
       "delete": true
     },
-    "kyvernoPolicies": {
+    "kyvernopolicies": {
       "view": true,
-      "edit": false,
-      "create": false,
-      "delete": false
+      "edit": true,
+      "create": true,
+      "delete": true
     }
   },
   "viewers": {
@@ -250,8 +250,16 @@
       "create": false,
       "delete": false
     },
-    "kyvernoPolicies": {
+    "kyvernopolicies": {
       "view": true,
+      "edit": false,
+      "create": false,
+      "delete": false
+    }
+  },
+  "projectmanagers": {
+    "kyvernopolicies": {
+      "view": false,
       "edit": false,
       "create": false,
       "delete": false

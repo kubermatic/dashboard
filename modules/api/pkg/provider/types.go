@@ -85,6 +85,9 @@ type AddonProviderGetter = func(seed *kubermaticv1.Seed) (AddonProvider, error)
 // ConstraintProviderGetter is used to get a ConstraintProvider.
 type ConstraintProviderGetter = func(seed *kubermaticv1.Seed) (ConstraintProvider, error)
 
+// PolicyBindingProviderGetter is used to get a PolicyBindingProvider.
+type PolicyBindingProviderGetter = func(seed *kubermaticv1.Seed) (PolicyBindingProvider, error)
+
 // AlertmanagerProviderGetter is used to get an AlertmanagerProvider.
 type AlertmanagerProviderGetter = func(seed *kubermaticv1.Seed) (AlertmanagerProvider, error)
 
@@ -1390,11 +1393,12 @@ type BackupStorageProvider interface {
 	GetStorageLocationCreds(ctx context.Context, secretName string) (map[string][]byte, error)
 }
 
+// PolicyTemplateProvider declares the set of methods for interacting with PolicyTemplates.
+// Methods that take a UserInfo use a privileged client for admins and an impersonated client for
+// everyone else, so KKP's RBAC applies to non-admins.
 type PolicyTemplateProvider interface {
-	// CreateUnsecured creates a new PolicyTemplate.
-	// Note that this function:
-	// is unsafe in a sense that it uses privileged account to get the resources
-	CreateUnsecured(ctx context.Context, policyTemplate *kubermaticv1.PolicyTemplate) (*kubermaticv1.PolicyTemplate, error)
+	// Create creates a new PolicyTemplate.
+	Create(ctx context.Context, userInfo *UserInfo, policyTemplate *kubermaticv1.PolicyTemplate) (*kubermaticv1.PolicyTemplate, error)
 	// GetUnsecured gets the policyTemplate with the given name.
 	// Note that this function:
 	// is unsafe in a sense that it uses privileged account to get the resources
@@ -1403,12 +1407,24 @@ type PolicyTemplateProvider interface {
 	// Note that this function:
 	// is unsafe in a sense that it uses privileged account to get the resources
 	ListUnsecured(ctx context.Context) (*kubermaticv1.PolicyTemplateList, error)
-	// PatchUnsecured updates the policyTemplate with the given name.
-	// Note that this function:
-	// is unsafe in a sense that it uses privileged account to get the resources
-	PatchUnsecured(ctx context.Context, userInfo *UserInfo, updatedpolicyTemplate *kubermaticv1.PolicyTemplate) (*kubermaticv1.PolicyTemplate, error)
-	// DeleteUnsecured deletes the policyTemplate with the given name.
-	// Note that this function:
-	// is unsafe in a sense that it uses privileged account to get the resources
-	DeleteUnsecured(ctx context.Context, name string, projectID string, userInfo *UserInfo) error
+	// Patch updates the policyTemplate with the given name.
+	Patch(ctx context.Context, userInfo *UserInfo, updatedpolicyTemplate *kubermaticv1.PolicyTemplate) (*kubermaticv1.PolicyTemplate, error)
+	// Delete deletes the policyTemplate with the given name.
+	Delete(ctx context.Context, userInfo *UserInfo, name string, projectID string) error
+}
+
+// PolicyBindingProvider declares the set of methods for interacting with PolicyBindings in a seed cluster.
+// All methods use a privileged client for admins and an impersonated client for everyone else,
+// so KKP's RBAC applies to non-admins.
+type PolicyBindingProvider interface {
+	// List lists the PolicyBindings in the given namespace.
+	List(ctx context.Context, userInfo *UserInfo, namespace string) (*kubermaticv1.PolicyBindingList, error)
+	// Get gets the PolicyBinding with the given name.
+	Get(ctx context.Context, userInfo *UserInfo, namespace, name string) (*kubermaticv1.PolicyBinding, error)
+	// Create creates the given PolicyBinding.
+	Create(ctx context.Context, userInfo *UserInfo, policyBinding *kubermaticv1.PolicyBinding) (*kubermaticv1.PolicyBinding, error)
+	// Update updates the given PolicyBinding.
+	Update(ctx context.Context, userInfo *UserInfo, policyBinding *kubermaticv1.PolicyBinding) (*kubermaticv1.PolicyBinding, error)
+	// Delete deletes the given PolicyBinding.
+	Delete(ctx context.Context, userInfo *UserInfo, policyBinding *kubermaticv1.PolicyBinding) error
 }

@@ -214,6 +214,8 @@ type newRoutingFunc func(
 	seedProvider provider.SeedProvider,
 	resourceQuotaProvider provider.ResourceQuotaProvider,
 	groupProjectBindingProvider provider.GroupProjectBindingProvider,
+	policyTemplateProvider provider.PolicyTemplateProvider,
+	policyBindingProviderGetter provider.PolicyBindingProviderGetter,
 	applicationDefinitionProvider provider.ApplicationDefinitionProvider,
 	privilegedIPAMPoolProviderGetter provider.PrivilegedIPAMPoolProviderGetter,
 	privilegedOperatingSystemProfileProviderGetter provider.PrivilegedOperatingSystemProfileProviderGetter,
@@ -324,6 +326,8 @@ func initTestEndpoint(user apiv1.User, seedsGetter provider.SeedsGetter, kubeObj
 	userInfoGetter, err := provider.UserInfoGetterFactory(projectMemberProvider)
 	resourceQuotaProvider := resourceQuotaProviderFactory(fakeMasterImpersonationClient, fakeMasterClient)
 	groupProjectBindingProvider := groupProjectBindingProviderFactory(fakeMasterImpersonationClient, fakeMasterClient)
+	policyTemplateProvider := policyTemplateProviderFactory(fakeMasterImpersonationClient, fakeMasterClient)
+	policyBindingProviderGetter := policyBindingProviderGetterFactory(fakeImpersonationClient, fakeSeedClient)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -653,6 +657,8 @@ func initTestEndpoint(user apiv1.User, seedsGetter provider.SeedsGetter, kubeObj
 		seedProvider,
 		resourceQuotaProvider,
 		groupProjectBindingProvider,
+		policyTemplateProvider,
+		policyBindingProviderGetter,
 		applicationDefinitionProvider,
 		privilegedIPAMPoolProviderGetter,
 		privilegedOperatingSystemProfileProviderGetter,

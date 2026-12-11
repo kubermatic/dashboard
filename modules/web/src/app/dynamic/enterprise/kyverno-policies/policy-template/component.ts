@@ -30,7 +30,8 @@ import {
   PolicyTemplateDialogMode,
 } from './add-template/component';
 import {UserService} from '@app/core/services/user';
-import {Group} from '@app/shared/utils/member';
+import {MemberUtils, Permission} from '@app/shared/utils/member';
+import {View} from '@app/shared/entity/common';
 import {MatSort} from '@angular/material/sort';
 import {MatPaginator} from '@angular/material/paginator';
 import _ from 'lodash';
@@ -68,7 +69,9 @@ export class KyvernoPoliciyTemplateListComponent implements OnInit, OnDestroy {
   policyTemplates: PolicyTemplate[] = [];
   columns = ['status', 'name', 'default', 'enforce', 'category', 'scope', 'actions'];
   loadingTemplates = false;
-  hasOwnerRole = false;
+  canCreate = false;
+  canEdit = false;
+  canDelete = false;
   scopes = Scopes;
 
   constructor(
@@ -105,13 +108,12 @@ export class KyvernoPoliciyTemplateListComponent implements OnInit, OnDestroy {
     this.getPolicyTemplates();
 
     this._userService.currentUser.pipe(takeUntil(this._unsubscribe)).subscribe(user => {
-      if (user.isAdmin) {
-        this.hasOwnerRole = true;
-      } else {
-        this.hasOwnerRole = user.projects.some(
-          project => project.id === this.projectID && project.group === Group.Owner
-        );
-      }
+      const groupConfig = this._userService.getCurrentUserGroupConfig(
+        MemberUtils.getGroupInProject(user, this.projectID)
+      );
+      this.canCreate = MemberUtils.hasPermission(user, groupConfig, View.KyvernoPolicies, Permission.Create);
+      this.canEdit = MemberUtils.hasPermission(user, groupConfig, View.KyvernoPolicies, Permission.Edit);
+      this.canDelete = MemberUtils.hasPermission(user, groupConfig, View.KyvernoPolicies, Permission.Delete);
     });
 
     this._userService.currentUserSettings.pipe(takeUntil(this._unsubscribe)).subscribe(settings => {
@@ -126,11 +128,15 @@ export class KyvernoPoliciyTemplateListComponent implements OnInit, OnDestroy {
   }
 
   isToggleDisabled(template: PolicyTemplate): boolean {
-    return !this.hasOwnerRole || (this.hasOwnerRole && template.spec.visibility === Scopes.Global && !!this.projectID);
+    return !this.canEdit || (template.spec.visibility === Scopes.Global && !!this.projectID);
   }
 
-  getDisabledActionTooltip(template: PolicyTemplate): string {
-    if (!this.hasOwnerRole) {
+  isDeleteDisabled(template: PolicyTemplate): boolean {
+    return !this.canDelete || (template.spec.visibility === Scopes.Global && !!this.projectID);
+  }
+
+  getDisabledActionTooltip(template: PolicyTemplate, hasPermission: boolean): string {
+    if (!hasPermission) {
       return this.DISABLED_TOOLTIP_MESSAGE;
     }
     if (template.spec.visibility === Scopes.Global && !!this.projectID) {

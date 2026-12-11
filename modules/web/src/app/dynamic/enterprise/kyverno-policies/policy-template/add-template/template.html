@@ -82,8 +82,8 @@ END OF TERMS AND CONDITIONS
       <mat-label>Scope</mat-label>
       <input [formControlName]="controls.Scope"
              matInput />
-      <mat-hint>Defines who is allowed to manage the template. Global is managed by admins while Project can be managed by
-        admins and project owners.
+      <mat-hint>Defines who is allowed to manage the template. Only admins can manage Global templates. Admins, project
+        owners and project editors can manage Project templates.
       </mat-hint>
     </mat-form-field>
     @if (form.get(controls.Scope).value === scopes.Project) {

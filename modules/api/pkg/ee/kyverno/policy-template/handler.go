@@ -33,12 +33,16 @@ import (
 	"github.com/gorilla/mux"
 
 	apiv2 "k8c.io/dashboard/v2/pkg/api/v2"
+	"k8c.io/dashboard/v2/pkg/ee/kyverno/permission"
+	"k8c.io/dashboard/v2/pkg/handler/v1/common"
 	"k8c.io/dashboard/v2/pkg/kubernetes"
 	"k8c.io/dashboard/v2/pkg/provider"
 	kubermaticv1 "k8c.io/kubermatic/sdk/v2/apis/kubermatic/v1"
 	utilerrors "k8c.io/kubermatic/v2/pkg/util/errors"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/labels"
 )
 
 // listPolicyTemplateReq defines HTTP request for getting a list of policy templates
@@ -100,15 +104,22 @@ func ListEndpoint(ctx context.Context, request interface{}, userInfoGetter provi
 	user, err := userInfoGetter(ctx, req.ProjectID)
 
 	if err != nil {
-		return nil, err
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
 	if req.ProjectID == "" && !user.IsAdmin {
-		return nil, fmt.Errorf("project_id parameter is required for non-admin users.")
+		return nil, utilerrors.NewBadRequest("project_id parameter is required for non-admin users")
+	}
+
+	// Without a project, only admins get here (see above), and they can read every template.
+	if req.ProjectID != "" {
+		if err := permission.RequireRead(user, req.ProjectID, "list policy templates"); err != nil {
+			return nil, err
+		}
 	}
 	policyTemplateList, err := provider.ListUnsecured(ctx)
 	if err != nil {
-		return nil, err
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
 	res := []*apiv2.PolicyTemplate{}
@@ -129,7 +140,7 @@ func ListEndpoint(ctx context.Context, request interface{}, userInfoGetter provi
 		}
 
 		for _, policyTemplate := range policyTemplateList.Items {
-			if (req.ProjectID == policyTemplate.Spec.ProjectID && policyTemplate.Spec.Visibility == projectVisibility) || ((HasCommonLabel(policyTemplate.Spec.Target, project.Labels)) && policyTemplate.Spec.Visibility == globalVisibility) {
+			if IsVisibleToProject(&policyTemplate, project) {
 				res = append(res, &apiv2.PolicyTemplate{
 					Name: policyTemplate.Name,
 					Spec: *policyTemplate.Spec.DeepCopy(),
@@ -148,7 +159,7 @@ func DecodeListPolicyTemplateReq(ctx context.Context, r *http.Request) (interfac
 	return req, nil
 }
 
-func GetEndpoint(ctx context.Context, request interface{}, userInfoGetter provider.UserInfoGetter, provider provider.PolicyTemplateProvider) (interface{}, error) {
+func GetEndpoint(ctx context.Context, request interface{}, userInfoGetter provider.UserInfoGetter, projectProvider provider.PrivilegedProjectProvider, provider provider.PolicyTemplateProvider) (interface{}, error) {
 	req, ok := request.(getPolicyTemplateReq)
 	if !ok {
 		return nil, utilerrors.NewBadRequest("invalid request")
@@ -157,26 +168,49 @@ func GetEndpoint(ctx context.Context, request interface{}, userInfoGetter provid
 	user, err := userInfoGetter(ctx, req.ProjectID)
 
 	if err != nil {
-		return nil, err
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
 	if req.ProjectID == "" && !user.IsAdmin {
-		return nil, fmt.Errorf("project_id parameter is required for non-admin users.")
+		return nil, utilerrors.NewBadRequest("project_id parameter is required for non-admin users")
 	}
+
+	// Without a project, only admins get here (see above), and they can read every template.
+	if req.ProjectID != "" {
+		if err := permission.RequireRead(user, req.ProjectID, "get policy templates"); err != nil {
+			return nil, err
+		}
+	}
+	// A missing template and a template the project can't see return the same error, so a caller can't
+	// find out which template names exist in other projects.
+	notFound := utilerrors.NewNotFound("policy template", req.PolicyTemplateName)
+
 	policyTemplate, err := provider.GetUnsecured(ctx, req.PolicyTemplateName)
 
 	if err != nil {
-		return nil, err
+		if apierrors.IsNotFound(err) {
+			return nil, notFound
+		}
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
-	if req.ProjectID == "" || policyTemplate.Spec.ProjectID == req.ProjectID || policyTemplate.Spec.Visibility == globalVisibility {
-		return &apiv2.PolicyTemplate{
-			Name: policyTemplate.Name,
-			Spec: *policyTemplate.Spec.DeepCopy(),
-		}, nil
+	// Without a project (admins only), every template can be read. With a project, only the templates
+	// that the project's list shows, so that list and get agree.
+	if req.ProjectID != "" {
+		project, err := projectProvider.GetUnsecured(ctx, req.ProjectID, nil)
+		if err != nil {
+			return nil, common.KubernetesErrorToHTTPError(err)
+		}
+
+		if !IsVisibleToProject(policyTemplate, project) {
+			return nil, notFound
+		}
 	}
 
-	return nil, utilerrors.NewNotFound("policy template not found", req.PolicyTemplateName)
+	return &apiv2.PolicyTemplate{
+		Name: policyTemplate.Name,
+		Spec: *policyTemplate.Spec.DeepCopy(),
+	}, nil
 }
 
 func DecodeGetPolicyTemplateReq(ctx context.Context, r *http.Request) (interface{}, error) {
@@ -198,35 +232,33 @@ func CreateEndpoint(ctx context.Context, request interface{}, userInfoGetter pro
 		return nil, utilerrors.NewBadRequest("invalid request")
 	}
 
-	if req.Body.Spec.ProjectID == "" && req.Body.Spec.Visibility == "Project" {
-		return nil, fmt.Errorf("ProjectID is required for Project visibility")
-	}
-
-	selector := req.Body.Spec.Target.ProjectSelector
-	if req.Body.Spec.ProjectID != "" && !kubernetes.IsEmptySelector(selector) {
-		return nil, fmt.Errorf("cannot use projectSelector when projectID is specified")
-	}
-
 	userInfo, err := userInfoGetter(ctx, req.Body.Spec.ProjectID)
-
 	if err != nil {
+		return nil, common.KubernetesErrorToHTTPError(err)
+	}
+
+	if req.Body.Spec.Visibility == globalVisibility {
+		if err := permission.RequireAdmin(userInfo, "create policy templates with global visibility"); err != nil {
+			return nil, err
+		}
+	}
+	if err := permission.RequireWrite(userInfo, req.Body.Spec.ProjectID, "create policy templates"); err != nil {
 		return nil, err
 	}
 
-	if !userInfo.Roles.Has("owners") && !userInfo.IsAdmin {
-		return nil, fmt.Errorf("Only admins and project owners can create policy template")
+	if req.Body.Spec.ProjectID == "" && req.Body.Spec.Visibility == projectVisibility {
+		return nil, utilerrors.NewBadRequest("ProjectID is required for Project visibility")
 	}
-	if !userInfo.IsAdmin {
-		if req.Body.Spec.Visibility == globalVisibility {
-			return nil, fmt.Errorf("Only admins can create policy template with global visibility")
-		}
+
+	var selector *metav1.LabelSelector
+	if req.Body.Spec.Target != nil {
+		selector = req.Body.Spec.Target.ProjectSelector
+	}
+	if req.Body.Spec.ProjectID != "" && !kubernetes.IsEmptySelector(selector) {
+		return nil, utilerrors.NewBadRequest("cannot use projectSelector when projectID is specified")
 	}
 
 	policyTemplateSpec := req.Body.Spec.DeepCopy()
-
-	if policyTemplateSpec == nil {
-		return nil, fmt.Errorf("policyTemplateSpec is nil")
-	}
 
 	policyTemplate := &kubermaticv1.PolicyTemplate{
 		ObjectMeta: metav1.ObjectMeta{
@@ -235,9 +267,9 @@ func CreateEndpoint(ctx context.Context, request interface{}, userInfoGetter pro
 		Spec: *policyTemplateSpec,
 	}
 
-	created, err := provider.CreateUnsecured(ctx, policyTemplate)
+	created, err := provider.Create(ctx, userInfo, policyTemplate)
 	if err != nil {
-		return nil, err
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
 	return &apiv2.PolicyTemplate{
@@ -261,24 +293,26 @@ func PatchEndpoint(ctx context.Context, request interface{}, userInfoGetter prov
 		return nil, utilerrors.NewBadRequest("invalid request")
 	}
 
-	selector := req.Spec.Target.ProjectSelector
-	if req.Spec.ProjectID != "" && !kubernetes.IsEmptySelector(selector) {
-		return nil, fmt.Errorf("cannot use projectSelector when projectID is specified")
+	userInfo, err := userInfoGetter(ctx, req.Spec.ProjectID)
+	if err != nil {
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
-	userInfo, err := userInfoGetter(ctx, req.Spec.ProjectID)
-
-	if err != nil {
+	if req.Spec.Visibility == globalVisibility {
+		if err := permission.RequireAdmin(userInfo, "update policy templates with global visibility"); err != nil {
+			return nil, err
+		}
+	}
+	if err := permission.RequireWrite(userInfo, req.Spec.ProjectID, "update policy templates"); err != nil {
 		return nil, err
 	}
 
-	if !userInfo.Roles.Has("owners") && !userInfo.IsAdmin {
-		return nil, fmt.Errorf("Only admins and project owners can update policy template")
+	var selector *metav1.LabelSelector
+	if req.Spec.Target != nil {
+		selector = req.Spec.Target.ProjectSelector
 	}
-	if !userInfo.IsAdmin {
-		if req.Spec.Visibility == globalVisibility {
-			return nil, fmt.Errorf("Only admins can update policy template to global visibility")
-		}
+	if req.Spec.ProjectID != "" && !kubernetes.IsEmptySelector(selector) {
+		return nil, utilerrors.NewBadRequest("cannot use projectSelector when projectID is specified")
 	}
 
 	policyTemplate := &kubermaticv1.PolicyTemplate{
@@ -288,15 +322,15 @@ func PatchEndpoint(ctx context.Context, request interface{}, userInfoGetter prov
 		Spec: req.Spec,
 	}
 
-	patchedPolicyTemplate, err := provider.PatchUnsecured(ctx, userInfo, policyTemplate)
+	patchedPolicyTemplate, err := provider.Patch(ctx, userInfo, policyTemplate)
 	if err != nil {
-		return nil, err
+		return nil, common.KubernetesErrorToHTTPError(err)
 	}
 
 	return &apiv2.PolicyTemplate{
 		Name: patchedPolicyTemplate.Name,
 		Spec: *patchedPolicyTemplate.Spec.DeepCopy(),
-	}, err
+	}, nil
 }
 
 func DecodePatchPolicyTemplateReq(ctx context.Context, r *http.Request) (interface{}, error) {
@@ -323,15 +357,15 @@ func DeleteEndpoint(ctx context.Context, request interface{}, userInfoGetter pro
 	userInfo, err := userInfoGetter(ctx, req.ProjectID)
 
 	if err != nil {
+		return common.KubernetesErrorToHTTPError(err)
+	}
+
+	if err := permission.RequireWrite(userInfo, req.ProjectID, "delete policy templates"); err != nil {
 		return err
 	}
 
-	if !userInfo.Roles.Has("owners") && !userInfo.IsAdmin {
-		return fmt.Errorf("Only admins and project owners can delete policy template")
-	}
-
-	if err := provider.DeleteUnsecured(ctx, req.PolicyTemplateName, req.ProjectID, userInfo); err != nil {
-		return err
+	if err := provider.Delete(ctx, userInfo, req.PolicyTemplateName, req.ProjectID); err != nil {
+		return common.KubernetesErrorToHTTPError(err)
 	}
 
 	return nil
@@ -350,17 +384,30 @@ func DecodeDeletePolicyTemplateReq(ctx context.Context, r *http.Request) (interf
 	return req, nil
 }
 
-func HasCommonLabel(target *kubermaticv1.PolicyTemplateTarget, projectLabel map[string]string) bool {
+// IsVisibleToProject reports whether a template is available to the given project: a Project template
+// of that project, or a Global template whose project selector matches the project's labels.
+// Other visibilities are not supported and are never visible.
+func IsVisibleToProject(template *kubermaticv1.PolicyTemplate, project *kubermaticv1.Project) bool {
+	switch template.Spec.Visibility {
+	case projectVisibility:
+		return template.Spec.ProjectID == project.Name
+	case globalVisibility:
+		return MatchesProjectSelector(template.Spec.Target, project.Labels)
+	default:
+		return false
+	}
+}
+
+func MatchesProjectSelector(target *kubermaticv1.PolicyTemplateTarget, projectLabels map[string]string) bool {
 	if target == nil || IsLabelSelectorEmpty(target.ProjectSelector) {
 		return true
 	}
 
-	for key, val := range target.ProjectSelector.MatchLabels {
-		if projectVal, exists := projectLabel[key]; exists && projectVal == val {
-			return true
-		}
+	selector, err := metav1.LabelSelectorAsSelector(target.ProjectSelector)
+	if err != nil {
+		return false
 	}
-	return false
+	return selector.Matches(labels.Set(projectLabels))
 }
 
 func IsLabelSelectorEmpty(selector *metav1.LabelSelector) bool {
