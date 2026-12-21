@@ -140,7 +140,12 @@ func (p *ClusterProvider) New(ctx context.Context, project *kubermaticv1.Project
 		return nil, err
 	}
 
-	if err := p.waitForCluster(ctx, seedImpersonatedClient, newCluster); err != nil {
+	// Wait with the admin client, not the impersonated one: the user can only read the new cluster
+	// once the RBAC controller has created its per-cluster roles, which can take longer than the
+	// timeout below. Failing here would leave the cluster without status.userEmail (the owner), and
+	// the owner is what the usercluster-controller-manager uses to create the owner's bindings.
+	// The admin client is also the one that performs the status update below.
+	if err := p.waitForCluster(ctx, p.client, newCluster); err != nil {
 		return nil, fmt.Errorf("failed waiting for the new cluster to appear in the cache: %w", err)
 	}
 
