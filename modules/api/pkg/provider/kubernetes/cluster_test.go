@@ -28,8 +28,11 @@ import (
 	"k8c.io/kubermatic/v2/pkg/test/fake"
 	"k8c.io/kubermatic/v2/pkg/version/kubermatic"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	restclient "k8s.io/client-go/rest"
 	ctrlruntimeclient "sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 )
 
 func TestCreateCluster(t *testing.T) {
@@ -152,5 +155,63 @@ func TestCreateCluster(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestCreateClusterSetsOwnerWhenUserCannotYetReadCluster covers a freshly created cluster that the
+// user is not allowed to read yet, because the RBAC controller has not created the per-cluster
+// roles. The owner (status.userEmail) must be set regardless.
+func TestCreateClusterSetsOwnerWhenUserCannotYetReadCluster(t *testing.T) {
+	const email = "john@acme.com"
+
+	adminClient := fake.NewClientBuilder().WithObjects(createAuthenitactedUser(), genDefaultProject()).Build()
+
+	// the impersonated client can create clusters, but not read them (yet)
+	userClient := fake.NewClientBuilder().
+		WithObjects(createAuthenitactedUser(), genDefaultProject()).
+		WithInterceptorFuncs(interceptor.Funcs{
+			Get: func(ctx context.Context, c ctrlruntimeclient.WithWatch, key ctrlruntimeclient.ObjectKey, obj ctrlruntimeclient.Object, opts ...ctrlruntimeclient.GetOption) error {
+				if _, ok := obj.(*kubermaticv1.Cluster); ok {
+					return apierrors.NewForbidden(schema.GroupResource{Group: kubermaticv1.GroupName, Resource: "clusters"}, key.Name, nil)
+				}
+				return c.Get(ctx, key, obj, opts...)
+			},
+			Create: func(ctx context.Context, c ctrlruntimeclient.WithWatch, obj ctrlruntimeclient.Object, opts ...ctrlruntimeclient.CreateOption) error {
+				// the real API server has one store; mirror the object into the admin client
+				if err := c.Create(ctx, obj.DeepCopyObject().(ctrlruntimeclient.Object), opts...); err != nil {
+					return err
+				}
+				return adminClient.Create(ctx, obj, opts...)
+			},
+		}).
+		Build()
+
+	target := kubernetes.NewClusterProvider(
+		&restclient.Config{},
+		func(restclient.ImpersonationConfig) (ctrlruntimeclient.Client, error) { return userClient, nil },
+		nil,
+		"test-kubernetes",
+		nil,
+		adminClient,
+		adminClient,
+		nil,
+		false,
+		kubermatic.GetVersions(),
+		test.GenTestSeed())
+
+	partialCluster := &kubermaticv1.Cluster{Spec: *genClusterSpec("test-k8s")}
+	userInfo := &provider.UserInfo{Email: email, Groups: []string{"owners-abcd"}}
+
+	cluster, err := target.New(context.Background(), genDefaultProject(), userInfo, partialCluster)
+	if err != nil {
+		t.Fatalf("expected the cluster to be created even though the user cannot read it yet, got: %v", err)
+	}
+
+	stored := &kubermaticv1.Cluster{}
+	if err := adminClient.Get(context.Background(), ctrlruntimeclient.ObjectKey{Name: cluster.Name}, stored); err != nil {
+		t.Fatalf("failed to read the created cluster: %v", err)
+	}
+	if stored.Status.UserEmail != email {
+		t.Fatalf("expected status.userEmail %q, got %q", email, stored.Status.UserEmail)
 	}
 }
