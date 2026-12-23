@@ -50,6 +50,21 @@ limitations under the License.
       </mat-checkbox>
     </div>
 
+    <div class="delete-cluster-checkbox">
+      <mat-checkbox formControlName="clusterRetainedVolumeCleanupCheckbox"
+                    id="km-delete-cluster-retained-volume-cleanup">Also delete volumes with reclaim policy Retain
+      </mat-checkbox>
+    </div>
+
+    @if (deleteForm.controls.clusterRetainedVolumeCleanupCheckbox.value) {
+    <div id="km-delete-cluster-retained-volume-warning"
+         class="km-dialog-warning"
+         fxLayoutAlign=" center">
+      <i class="km-icon-warning"></i>
+      <div>Data on volumes with reclaim policy Retain will be lost permanently</div>
+    </div>
+    }
+
     @if (showWarning()) {
     <div class="km-dialog-warning"
          fxLayoutAlign=" center">

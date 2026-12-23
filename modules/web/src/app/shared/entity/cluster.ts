@@ -66,6 +66,7 @@ export function getProviderDisplayName(provider: Provider): string {
 
 export const enum Finalizer {
   DeleteVolumes = 'DeleteVolumes',
+  DeleteRetainedVolumes = 'DeleteRetainedVolumes',
   DeleteLoadBalancers = 'DeleteLoadBalancers',
 }
 
