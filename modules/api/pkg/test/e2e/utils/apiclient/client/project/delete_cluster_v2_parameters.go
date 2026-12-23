@@ -65,6 +65,9 @@ type DeleteClusterV2Params struct {
 	// DeleteLoadBalancers.
 	DeleteLoadBalancers *bool
 
+	// DeleteRetainedVolumes.
+	DeleteRetainedVolumes *bool
+
 	// DeleteVolumes.
 	DeleteVolumes *bool
 
@@ -138,6 +141,17 @@ func (o *DeleteClusterV2Params) SetDeleteLoadBalancers(deleteLoadBalancers *bool
 	o.DeleteLoadBalancers = deleteLoadBalancers
 }
 
+// WithDeleteRetainedVolumes adds the deleteRetainedVolumes to the delete cluster v2 params
+func (o *DeleteClusterV2Params) WithDeleteRetainedVolumes(deleteRetainedVolumes *bool) *DeleteClusterV2Params {
+	o.SetDeleteRetainedVolumes(deleteRetainedVolumes)
+	return o
+}
+
+// SetDeleteRetainedVolumes adds the deleteRetainedVolumes to the delete cluster v2 params
+func (o *DeleteClusterV2Params) SetDeleteRetainedVolumes(deleteRetainedVolumes *bool) {
+	o.DeleteRetainedVolumes = deleteRetainedVolumes
+}
+
 // WithDeleteVolumes adds the deleteVolumes to the delete cluster v2 params
 func (o *DeleteClusterV2Params) WithDeleteVolumes(deleteVolumes *bool) *DeleteClusterV2Params {
 	o.SetDeleteVolumes(deleteVolumes)
@@ -183,6 +197,14 @@ func (o *DeleteClusterV2Params) WriteToRequest(r runtime.ClientRequest, reg strf
 
 		// header param DeleteLoadBalancers
 		if err := r.SetHeaderParam("DeleteLoadBalancers", swag.FormatBool(*o.DeleteLoadBalancers)); err != nil {
+			return err
+		}
+	}
+
+	if o.DeleteRetainedVolumes != nil {
+
+		// header param DeleteRetainedVolumes
+		if err := r.SetHeaderParam("DeleteRetainedVolumes", swag.FormatBool(*o.DeleteRetainedVolumes)); err != nil {
 			return err
 		}
 	}

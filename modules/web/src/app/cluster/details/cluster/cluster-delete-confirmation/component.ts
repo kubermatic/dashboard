@@ -66,7 +66,22 @@ export class ClusterDeleteConfirmationComponent implements OnInit, DoCheck, OnDe
     this.deleteForm = new FormGroup({
       clusterLBCleanupCheckbox: new FormControl(false),
       clusterVolumeCleanupCheckbox: new FormControl(false),
+      clusterRetainedVolumeCleanupCheckbox: new FormControl({value: false, disabled: true}),
     });
+
+    // Has to be subscribed before the admin settings, as those set the volume checkbox. The admin cleanup options are
+    // not applied to the retained volume checkbox, because it deletes data that was explicitly meant to be kept.
+    this.deleteForm.controls.clusterVolumeCleanupCheckbox.valueChanges
+      .pipe(takeUntil(this._unsubscribe))
+      .subscribe(cleanupVolumes => {
+        const retainedVolumeControl = this.deleteForm.controls.clusterRetainedVolumeCleanupCheckbox;
+        if (cleanupVolumes) {
+          retainedVolumeControl.enable();
+        } else {
+          retainedVolumeControl.reset(false);
+          retainedVolumeControl.disable();
+        }
+      });
 
     this._settingsService.adminSettings.pipe(takeUntil(this._unsubscribe)).subscribe(settings => {
       this.settings = settings;
@@ -105,6 +120,7 @@ export class ClusterDeleteConfirmationComponent implements OnInit, DoCheck, OnDe
       .delete(this.projectID, this.cluster.id, {
         [Finalizer.DeleteLoadBalancers]: !!this.deleteForm.controls.clusterLBCleanupCheckbox.value,
         [Finalizer.DeleteVolumes]: !!this.deleteForm.controls.clusterVolumeCleanupCheckbox.value,
+        [Finalizer.DeleteRetainedVolumes]: !!this.deleteForm.controls.clusterRetainedVolumeCleanupCheckbox.value,
       })
       .pipe(take(1));
   }
