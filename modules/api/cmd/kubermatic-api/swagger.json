@@ -8284,6 +8284,11 @@
           },
           {
             "type": "boolean",
+            "name": "DeleteRetainedVolumes",
+            "in": "header"
+          },
+          {
+            "type": "boolean",
             "name": "DeleteLoadBalancers",
             "in": "header"
           }
