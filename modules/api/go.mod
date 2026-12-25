@@ -58,7 +58,7 @@ require (
 	github.com/go-openapi/swag v0.28.0
 	github.com/go-openapi/validate v1.0.3
 	github.com/go-swagger/go-swagger v0.30.5
-	github.com/go-test/deep v1.1.2
+	github.com/go-test/deep v1.1.3
 	github.com/google/go-cmp v0.7.0
 	github.com/google/uuid v1.6.0
 	github.com/gophercloud/gophercloud v1.14.1
@@ -86,10 +86,10 @@ require (
 	google.golang.org/api v0.301.0
 	gopkg.in/yaml.v3 v3.0.1
 	k8c.io/kubeone v1.12.3
-	k8c.io/kubermatic/sdk/v2 v2.31.1-0.20261214175015-92c58dec93e6
-	k8c.io/kubermatic/v2 v2.31.1-0.20261214175015-92c58dec93e6
-	k8c.io/machine-controller/sdk v1.67.1-0.20261208155853-b9158810eec3
-	k8c.io/operating-system-manager v1.12.1-0.20261127115533-5ba27874f350
+	k8c.io/kubermatic/sdk/v2 v2.31.1-0.20261225074112-a9e5e7fbd990
+	k8c.io/kubermatic/v2 v2.31.1-0.20261225074112-a9e5e7fbd990
+	k8c.io/machine-controller/sdk v1.67.1-0.20261221145809-15ebb6d9b930
+	k8c.io/operating-system-manager v1.12.1-0.20261218080905-d95684bfff17
 	k8c.io/reconciler v0.5.0
 	k8s.io/api v0.37.0
 	k8s.io/apiextensions-apiserver v0.37.0
@@ -395,11 +395,11 @@ require (
 	go.uber.org/multierr v1.11.0 // indirect
 	go.yaml.in/yaml/v2 v2.4.4 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/crypto v0.59.0 // indirect
+	golang.org/x/crypto v0.60.0 // indirect
 	golang.org/x/crypto/openpgp v0.1.0-deprecated // indirect
 	golang.org/x/exp v0.0.0-20260410095643-746e56fc9e2f // indirect
 	golang.org/x/mod v0.42.0 // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/term v0.48.0 // indirect
