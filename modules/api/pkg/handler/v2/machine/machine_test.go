@@ -2139,3 +2139,173 @@ func genTestMachine(name, rawProviderSpec string, labels map[string]string, owne
 func genTestMachineDeployment(name, rawProviderSpec string, selector map[string]string, dynamicConfig bool) *clusterv1alpha1.MachineDeployment {
 	return test.GenTestMachineDeployment(name, rawProviderSpec, selector, dynamicConfig)
 }
+
+func genKubevirtTestCluster() *kubermaticv1.Cluster {
+	cluster := genTestCluster(true)
+	cluster.Spec.Cloud = kubermaticv1.CloudSpec{
+		DatacenterName: "KubevirtDC",
+		ProviderName:   string(kubermaticv1.KubevirtCloudProvider),
+		Kubevirt:       &kubermaticv1.KubevirtCloudSpec{Kubeconfig: "kubeconfig"},
+	}
+	return cluster
+}
+
+// genKubevirtTestMachineDeployment returns a MachineDeployment as the API itself creates it, so
+// that a later edit can be compared with it byte by byte.
+func genKubevirtTestMachineDeployment(t *testing.T, cluster *kubermaticv1.Cluster, bootMode string) *clusterv1alpha1.MachineDeployment {
+	t.Helper()
+
+	dc := test.GenTestSeed().Spec.Datacenters[cluster.Spec.Cloud.DatacenterName]
+	nd := &apiv1.NodeDeployment{
+		ObjectMeta: apiv1.ObjectMeta{Name: "venus"},
+		Spec: apiv1.NodeDeploymentSpec{
+			Replicas: 1,
+			Template: apiv1.NodeSpec{
+				Cloud: apiv1.NodeCloudSpec{
+					Kubevirt: &apiv1.KubevirtNodeSpec{
+						CPUs:                        "2",
+						Memory:                      "4Gi",
+						PrimaryDiskOSImage:          "http://example.com/ubuntu.img",
+						PrimaryDiskStorageClassName: "standard",
+						PrimaryDiskSize:             "25Gi",
+						BootMode:                    bootMode,
+					},
+				},
+				OperatingSystem: apiv1.OperatingSystemSpec{Ubuntu: &apiv1.UbuntuSpec{}},
+				Versions:        apiv1.NodeVersionInfo{Kubelet: "v9.9.9"},
+			},
+		},
+	}
+
+	md, err := machine.Deployment(cluster, nd, &dc, nil, kubermaticv1.MachineDeploymentOptions{})
+	if err != nil {
+		t.Fatalf("failed to create machine deployment: %v", err)
+	}
+	md.Namespace = metav1.NamespaceSystem
+
+	return md
+}
+
+func kubevirtBootMode(t *testing.T, md *clusterv1alpha1.MachineDeployment) (value string, set bool) {
+	t.Helper()
+
+	providerSpec := struct {
+		CloudProviderSpec struct {
+			VirtualMachine map[string]json.RawMessage `json:"virtualMachine"`
+		} `json:"cloudProviderSpec"`
+	}{}
+	if err := json.Unmarshal(md.Spec.Template.Spec.ProviderSpec.Value.Raw, &providerSpec); err != nil {
+		t.Fatalf("failed to decode provider spec: %v", err)
+	}
+
+	raw, set := providerSpec.CloudProviderSpec.VirtualMachine["bootMode"]
+	if !set {
+		return "", false
+	}
+	if err := json.Unmarshal(raw, &value); err != nil {
+		t.Fatalf("failed to decode bootMode: %v", err)
+	}
+
+	return value, true
+}
+
+func TestPatchKubevirtMachineDeploymentBootMode(t *testing.T) {
+	t.Parallel()
+
+	const (
+		scale = `{"spec":{"replicas":3}}`
+		// the edit dialog of the UI sends the whole template back; this body leaves bootMode out,
+		// as a UI that does not know the field does
+		fullTemplate = `{"labels":{"team":"a"},"spec":{"replicas":1,"template":{"cloud":{"kubevirt":{"cpus":"2","memory":"4Gi","primaryDiskOSImage":"http://example.com/ubuntu.img","primaryDiskStorageClassName":"standard","primaryDiskSize":"25Gi","nodeAffinityPreset":{"Type":"","Key":"","Values":[]}}},"operatingSystem":{"ubuntu":{"distUpgradeOnBoot":false},"flatcar":null,"rockylinux":null,"amzn2":null},"labels":{"team":"a"},"versions":{"kubelet":"v9.9.9"}}}}`
+	)
+
+	testcases := []struct {
+		name                 string
+		bootMode             string
+		enforcement          kubermaticv1.KubeVirtSecureBootEnforcement
+		clusterSetting       kubermaticv1.KubeVirtMachineDeploymentSecureBoot
+		body                 string
+		expectedBootMode     string
+		providerSpecMustStay bool
+	}{
+		{name: "scale with unset bootMode", bootMode: "", body: scale, expectedBootMode: "", providerSpecMustStay: true},
+		{name: "scale with BIOS", bootMode: "BIOS", body: scale, expectedBootMode: "BIOS", providerSpecMustStay: true},
+		{name: "scale with UEFI", bootMode: "UEFI", body: scale, expectedBootMode: "UEFI", providerSpecMustStay: true},
+		{name: "scale with UEFISecureBoot", bootMode: "UEFISecureBoot", body: scale, expectedBootMode: "UEFISecureBoot", providerSpecMustStay: true},
+		{name: "unrelated edit with unset bootMode", bootMode: "", body: fullTemplate, expectedBootMode: "", providerSpecMustStay: true},
+		{name: "unrelated edit with BIOS", bootMode: "BIOS", body: fullTemplate, expectedBootMode: "BIOS", providerSpecMustStay: true},
+		{name: "unrelated edit with UEFI", bootMode: "UEFI", body: fullTemplate, expectedBootMode: "UEFI", providerSpecMustStay: true},
+		{name: "unrelated edit with UEFISecureBoot", bootMode: "UEFISecureBoot", body: fullTemplate, expectedBootMode: "UEFISecureBoot", providerSpecMustStay: true},
+		{name: "turn Secure Boot on", bootMode: "", body: `{"spec":{"template":{"cloud":{"kubevirt":{"bootMode":"UEFISecureBoot"}}}}}`, expectedBootMode: "UEFISecureBoot"},
+		{name: "replace BIOS with Secure Boot", bootMode: "BIOS", body: `{"spec":{"template":{"cloud":{"kubevirt":{"bootMode":"UEFISecureBoot"}}}}}`, expectedBootMode: "UEFISecureBoot"},
+		{name: "remove bootMode", bootMode: "UEFISecureBoot", body: `{"spec":{"template":{"cloud":{"kubevirt":{"bootMode":null}}}}}`, expectedBootMode: ""},
+		// the API never adds bootMode on an edit: under Enforce and under the Cluster setting, old
+		// machine deployments keep their nodes until a user or the KKP controller switches them
+		{name: "scale with unset bootMode under Enforce", bootMode: "", enforcement: kubermaticv1.KubeVirtSecureBootEnforcementEnforce, body: scale, expectedBootMode: "", providerSpecMustStay: true},
+		{name: "unrelated edit with unset bootMode under Enforce", bootMode: "", enforcement: kubermaticv1.KubeVirtSecureBootEnforcementEnforce, body: fullTemplate, expectedBootMode: "", providerSpecMustStay: true},
+		{name: "scale with BIOS under Enforce", bootMode: "BIOS", enforcement: kubermaticv1.KubeVirtSecureBootEnforcementEnforce, body: scale, expectedBootMode: "BIOS", providerSpecMustStay: true},
+		{name: "scale with UEFISecureBoot under Enforce", bootMode: "UEFISecureBoot", enforcement: kubermaticv1.KubeVirtSecureBootEnforcementEnforce, body: scale, expectedBootMode: "UEFISecureBoot", providerSpecMustStay: true},
+		{name: "unrelated edit with UEFISecureBoot under Enforce", bootMode: "UEFISecureBoot", enforcement: kubermaticv1.KubeVirtSecureBootEnforcementEnforce, body: fullTemplate, expectedBootMode: "UEFISecureBoot", providerSpecMustStay: true},
+		{name: "scale with unset bootMode under Audit", bootMode: "", enforcement: kubermaticv1.KubeVirtSecureBootEnforcementAudit, body: scale, expectedBootMode: "", providerSpecMustStay: true},
+		{name: "scale with unset bootMode under the Cluster setting", bootMode: "", clusterSetting: kubermaticv1.KubeVirtMachineDeploymentSecureBootEnabled, body: scale, expectedBootMode: "", providerSpecMustStay: true},
+		{name: "scale with UEFISecureBoot under the Cluster setting", bootMode: "UEFISecureBoot", clusterSetting: kubermaticv1.KubeVirtMachineDeploymentSecureBootEnabled, body: scale, expectedBootMode: "UEFISecureBoot", providerSpecMustStay: true},
+		{name: "unrelated edit with UEFISecureBoot under the Cluster setting", bootMode: "UEFISecureBoot", clusterSetting: kubermaticv1.KubeVirtMachineDeploymentSecureBootEnabled, body: fullTemplate, expectedBootMode: "UEFISecureBoot", providerSpecMustStay: true},
+		{name: "remove bootMode with an empty value", bootMode: "UEFISecureBoot", body: `{"spec":{"template":{"cloud":{"kubevirt":{"bootMode":""}}}}}`, expectedBootMode: ""},
+	}
+
+	for _, tc := range testcases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cluster := genKubevirtTestCluster()
+			cluster.Spec.Cloud.Kubevirt.MachineDeploymentSecureBoot = tc.clusterSetting
+			seed := test.GenTestSeed(func(seed *kubermaticv1.Seed) {
+				seed.Spec.Datacenters[cluster.Spec.Cloud.DatacenterName].Spec.Kubevirt.SecureBootEnforcement = tc.enforcement
+			})
+			existing := genKubevirtTestMachineDeployment(t, cluster, tc.bootMode)
+			before := string(existing.Spec.Template.Spec.ProviderSpec.Value.Raw)
+
+			req := httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/api/v2/projects/%s/clusters/%s/machinedeployments/%s",
+				test.GenDefaultProject().Name, cluster.Name, existing.Name), strings.NewReader(tc.body))
+			res := httptest.NewRecorder()
+			ep, clients, err := test.CreateTestEndpointAndGetClients(*test.GenDefaultAPIUser(), nil, nil,
+				[]ctrlruntimeclient.Object{existing}, test.GenDefaultKubermaticObjects(seed, cluster), nil, hack.NewTestRouting)
+			if err != nil {
+				t.Fatalf("failed to create test endpoint: %v", err)
+			}
+
+			ep.ServeHTTP(res, req)
+			if res.Code != http.StatusOK {
+				t.Fatalf("expected HTTP status code %d, got %d: %s", http.StatusOK, res.Code, res.Body.String())
+			}
+
+			response := &apiv1.NodeDeployment{}
+			if err := json.Unmarshal(res.Body.Bytes(), response); err != nil {
+				t.Fatalf("failed to decode response: %v", err)
+			}
+			if got := response.Spec.Template.Cloud.Kubevirt.BootMode; got != tc.expectedBootMode {
+				t.Errorf("expected bootMode %q in the response, got %q", tc.expectedBootMode, got)
+			}
+
+			stored := &clusterv1alpha1.MachineDeployment{}
+			if err := clients.FakeSeedClient.Get(context.Background(), ctrlruntimeclient.ObjectKeyFromObject(existing), stored); err != nil {
+				t.Fatalf("failed to get machine deployment: %v", err)
+			}
+
+			got, set := kubevirtBootMode(t, stored)
+			if got != tc.expectedBootMode {
+				t.Errorf("expected bootMode %q in the provider spec, got %q", tc.expectedBootMode, got)
+			}
+			// an unset bootMode must not be written as an empty value: machine-controller would
+			// see a changed template and replace the nodes
+			if tc.expectedBootMode == "" && set {
+				t.Error("expected no bootMode key in the provider spec")
+			}
+
+			after := string(stored.Spec.Template.Spec.ProviderSpec.Value.Raw)
+			if tc.providerSpecMustStay && before != after {
+				t.Errorf("expected the provider spec to stay the same\nbefore: %s\nafter:  %s", before, after)
+			}
+		})
+	}
+}

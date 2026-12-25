@@ -55,6 +55,9 @@ type KubevirtCloudSpec struct {
 
 	// csi driver operator
 	CsiDriverOperator *KubeVirtCSIDriverOperator `json:"csiDriverOperator,omitempty"`
+
+	// machine deployment secure boot
+	MachineDeploymentSecureBoot KubeVirtMachineDeploymentSecureBoot `json:"machineDeploymentSecureBoot,omitempty"`
 }
 
 // Validate validates this kubevirt cloud spec
@@ -78,6 +81,10 @@ func (m *KubevirtCloudSpec) Validate(formats strfmt.Registry) error {
 	}
 
 	if err := m.validateCsiDriverOperator(formats); err != nil {
+		res = append(res, err)
+	}
+
+	if err := m.validateMachineDeploymentSecureBoot(formats); err != nil {
 		res = append(res, err)
 	}
 
@@ -203,6 +210,23 @@ func (m *KubevirtCloudSpec) validateCsiDriverOperator(formats strfmt.Registry) e
 	return nil
 }
 
+func (m *KubevirtCloudSpec) validateMachineDeploymentSecureBoot(formats strfmt.Registry) error {
+	if swag.IsZero(m.MachineDeploymentSecureBoot) { // not required
+		return nil
+	}
+
+	if err := m.MachineDeploymentSecureBoot.Validate(formats); err != nil {
+		if ve, ok := err.(*errors.Validation); ok {
+			return ve.ValidateName("machineDeploymentSecureBoot")
+		} else if ce, ok := err.(*errors.CompositeError); ok {
+			return ce.ValidateName("machineDeploymentSecureBoot")
+		}
+		return err
+	}
+
+	return nil
+}
+
 // ContextValidate validate this kubevirt cloud spec based on the context it is used
 func (m *KubevirtCloudSpec) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
 	var res []error
@@ -224,6 +248,10 @@ func (m *KubevirtCloudSpec) ContextValidate(ctx context.Context, formats strfmt.
 	}
 
 	if err := m.contextValidateCsiDriverOperator(ctx, formats); err != nil {
+		res = append(res, err)
+	}
+
+	if err := m.contextValidateMachineDeploymentSecureBoot(ctx, formats); err != nil {
 		res = append(res, err)
 	}
 
@@ -345,6 +373,24 @@ func (m *KubevirtCloudSpec) contextValidateCsiDriverOperator(ctx context.Context
 			}
 			return err
 		}
+	}
+
+	return nil
+}
+
+func (m *KubevirtCloudSpec) contextValidateMachineDeploymentSecureBoot(ctx context.Context, formats strfmt.Registry) error {
+
+	if swag.IsZero(m.MachineDeploymentSecureBoot) { // not required
+		return nil
+	}
+
+	if err := m.MachineDeploymentSecureBoot.ContextValidate(ctx, formats); err != nil {
+		if ve, ok := err.(*errors.Validation); ok {
+			return ve.ValidateName("machineDeploymentSecureBoot")
+		} else if ce, ok := err.(*errors.CompositeError); ok {
+			return ce.ValidateName("machineDeploymentSecureBoot")
+		}
+		return err
 	}
 
 	return nil

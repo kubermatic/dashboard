@@ -20,6 +20,10 @@ import (
 // swagger:model KubevirtNodeSpec
 type KubevirtNodeSpec struct {
 
+	// BootMode is the firmware the VMs boot with: BIOS, UEFI or UEFISecureBoot. If not set, the VMs keep
+	// the KubeVirt default firmware.
+	BootMode string `json:"bootMode,omitempty"`
+
 	// CPUs states how many cpus the kubevirt node will have.
 	// Required: true
 	CPUs *string `json:"cpus"`

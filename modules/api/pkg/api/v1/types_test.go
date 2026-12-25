@@ -609,6 +609,18 @@ func TestKubevirtNodeSpec_MarshalJSON(t *testing.T) {
 			"{\"flavorName\":\"\",\"flavorProfile\":\"\",\"instancetype\":null,\"preference\":null,\"cpus\":\"1\",\"memory\":\"1\",\"primaryDiskOSImage\":\"test-url\",\"primaryDiskStorageClassName\":\"test-sc\",\"primaryDiskSize\":\"1\",\"secondaryDisks\":null,\"podAffinityPreset\":\"\",\"podAntiAffinityPreset\":\"\",\"nodeAffinityPreset\":{\"Type\":\"\",\"Key\":\"\",\"Values\":null},\"topologySpreadConstraints\":null}",
 		},
 		{
+			"case 7-1: should marshal the boot mode when it is set",
+			&apiv1.KubevirtNodeSpec{
+				CPUs:                        "1",
+				Memory:                      "1",
+				PrimaryDiskOSImage:          "test-url",
+				PrimaryDiskStorageClassName: "test-sc",
+				PrimaryDiskSize:             "1",
+				BootMode:                    "UEFISecureBoot",
+			},
+			"{\"flavorName\":\"\",\"flavorProfile\":\"\",\"instancetype\":null,\"preference\":null,\"cpus\":\"1\",\"memory\":\"1\",\"primaryDiskOSImage\":\"test-url\",\"primaryDiskStorageClassName\":\"test-sc\",\"primaryDiskSize\":\"1\",\"secondaryDisks\":null,\"podAffinityPreset\":\"\",\"podAntiAffinityPreset\":\"\",\"nodeAffinityPreset\":{\"Type\":\"\",\"Key\":\"\",\"Values\":null},\"topologySpreadConstraints\":null,\"bootMode\":\"UEFISecureBoot\"}",
+		},
+		{
 			"case 8-1: should fail when cpu/memory is provided with vm-flavor and NodeSpec",
 			&apiv1.KubevirtNodeSpec{
 				CPUs:                        "1",

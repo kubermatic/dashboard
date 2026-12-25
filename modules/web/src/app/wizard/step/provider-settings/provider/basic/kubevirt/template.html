@@ -45,4 +45,12 @@ limitations under the License.
                filterBy="name">
     <div *option="let vpc">{{vpc.name}}</div>
   </km-combobox>
+
+  <div>
+    <mat-checkbox [formControlName]="Controls.MachineDeploymentSecureBoot">
+      Secure Boot for all Machine Deployments
+    </mat-checkbox>
+    <i class="km-icon-info km-pointer"
+       [matTooltip]="secureBootTooltip"></i>
+  </div>
 </form>

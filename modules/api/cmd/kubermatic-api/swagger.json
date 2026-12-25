@@ -32357,6 +32357,9 @@
         "providerNetwork": {
           "$ref": "#/definitions/ProviderNetwork"
         },
+        "secureBootEnforcement": {
+          "$ref": "#/definitions/KubeVirtSecureBootEnforcement"
+        },
         "usePodResourcesCPU": {
           "description": "Optional: UsePodResourcesCPU enables CPU assignment via Kubernetes Pod resource requests/limits.\nWhen false (default), CPUs are assigned via KubeVirt's spec.domain.cpu.",
           "type": "boolean",
@@ -36597,6 +36600,12 @@
       },
       "x-go-package": "k8c.io/kubermatic/sdk/v2/apis/kubermatic/v1"
     },
+    "KubeVirtMachineDeploymentSecureBoot": {
+      "description": "+kubebuilder:validation:Enum=Enabled",
+      "type": "string",
+      "title": "KubeVirtMachineDeploymentSecureBoot turns on Secure Boot for all MachineDeployments of a KubeVirt cluster.",
+      "x-go-package": "k8c.io/kubermatic/sdk/v2/apis/kubermatic/v1"
+    },
     "KubeVirtNodeDefaults": {
       "type": "object",
       "title": "KubeVirtNodeDefaults describes the default CPU, memory and primary disk size for KubeVirt worker nodes.",
@@ -36617,6 +36626,12 @@
           "x-go-name": "PrimaryDiskSize"
         }
       },
+      "x-go-package": "k8c.io/kubermatic/sdk/v2/apis/kubermatic/v1"
+    },
+    "KubeVirtSecureBootEnforcement": {
+      "description": "+kubebuilder:validation:Enum=Audit;Enforce",
+      "type": "string",
+      "title": "KubeVirtSecureBootEnforcement is the Secure Boot enforcement mode of a KubeVirt datacenter.",
       "x-go-package": "k8c.io/kubermatic/sdk/v2/apis/kubermatic/v1"
     },
     "KubeVirtSubnet": {
@@ -36766,6 +36781,9 @@
           "type": "string",
           "x-go-name": "Kubeconfig"
         },
+        "machineDeploymentSecureBoot": {
+          "$ref": "#/definitions/KubeVirtMachineDeploymentSecureBoot"
+        },
         "preAllocatedDataVolumes": {
           "description": "Custom Images are a good example of this use case.",
           "type": "array",
@@ -36856,6 +36874,11 @@
         "primaryDiskSize"
       ],
       "properties": {
+        "bootMode": {
+          "description": "BootMode is the firmware the VMs boot with: BIOS, UEFI or UEFISecureBoot. If not set, the VMs keep\nthe KubeVirt default firmware.",
+          "type": "string",
+          "x-go-name": "BootMode"
+        },
         "cpus": {
           "description": "CPUs states how many cpus the kubevirt node will have.",
           "type": "string",
@@ -40588,6 +40611,9 @@
       "type": "object",
       "title": "PublicKubevirtCloudSpec is a public counterpart of apiv1.KubevirtCloudSpec.",
       "properties": {
+        "machineDeploymentSecureBoot": {
+          "$ref": "#/definitions/KubeVirtMachineDeploymentSecureBoot"
+        },
         "preAllocatedDataVolumes": {
           "type": "array",
           "items": {

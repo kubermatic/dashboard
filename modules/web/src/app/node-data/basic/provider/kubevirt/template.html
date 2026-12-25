@@ -123,6 +123,23 @@ limitations under the License.
     <div *option="let subnet">{{getSubnetOptionName(subnet.name)}}</div>
   </km-combobox>
 
+  <div>
+    <mat-checkbox [formControlName]="Controls.SecureBoot"
+                  kmValueChangedIndicator>
+      Secure Boot
+    </mat-checkbox>
+    <i class="km-icon-info km-pointer"
+       [matTooltip]="secureBootTooltip"></i>
+  </div>
+  @if (flatcarSecureBootWarning) {
+  <div fxLayout="row"
+       fxLayoutAlign="start center"
+       fxLayoutGap="8px">
+    <i class="km-icon-warning km-warning"></i>
+    <p fxFlex="95">{{flatcarSecureBootWarning}}</p>
+  </div>
+  }
+
   <mat-card-header class="km-no-padding">
     <mat-card-title>Primary Disk</mat-card-title>
   </mat-card-header>

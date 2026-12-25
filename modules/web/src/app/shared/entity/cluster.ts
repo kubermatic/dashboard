@@ -216,6 +216,11 @@ export class KubeVirtCloudSpec {
   kubeconfig: string;
   vpcName?: string;
   preAllocatedDataVolumes: KubeVirtPreAllocatedDataVolume[];
+  machineDeploymentSecureBoot?: KubeVirtMachineDeploymentSecureBoot;
+}
+
+export enum KubeVirtMachineDeploymentSecureBoot {
+  Enabled = 'Enabled',
 }
 
 export class KubeVirtPreAllocatedDataVolume {

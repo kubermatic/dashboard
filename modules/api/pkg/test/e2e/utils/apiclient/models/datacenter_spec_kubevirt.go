@@ -88,6 +88,9 @@ type DatacenterSpecKubevirt struct {
 	// provider network
 	ProviderNetwork *ProviderNetwork `json:"providerNetwork,omitempty"`
 
+	// secure boot enforcement
+	SecureBootEnforcement KubeVirtSecureBootEnforcement `json:"secureBootEnforcement,omitempty"`
+
 	// vm eviction strategy
 	VMEvictionStrategy EvictionStrategy `json:"vmEvictionStrategy,omitempty"`
 }
@@ -129,6 +132,10 @@ func (m *DatacenterSpecKubevirt) Validate(formats strfmt.Registry) error {
 	}
 
 	if err := m.validateProviderNetwork(formats); err != nil {
+		res = append(res, err)
+	}
+
+	if err := m.validateSecureBootEnforcement(formats); err != nil {
 		res = append(res, err)
 	}
 
@@ -334,6 +341,23 @@ func (m *DatacenterSpecKubevirt) validateProviderNetwork(formats strfmt.Registry
 	return nil
 }
 
+func (m *DatacenterSpecKubevirt) validateSecureBootEnforcement(formats strfmt.Registry) error {
+	if swag.IsZero(m.SecureBootEnforcement) { // not required
+		return nil
+	}
+
+	if err := m.SecureBootEnforcement.Validate(formats); err != nil {
+		if ve, ok := err.(*errors.Validation); ok {
+			return ve.ValidateName("secureBootEnforcement")
+		} else if ce, ok := err.(*errors.CompositeError); ok {
+			return ce.ValidateName("secureBootEnforcement")
+		}
+		return err
+	}
+
+	return nil
+}
+
 func (m *DatacenterSpecKubevirt) validateVMEvictionStrategy(formats strfmt.Registry) error {
 	if swag.IsZero(m.VMEvictionStrategy) { // not required
 		return nil
@@ -388,6 +412,10 @@ func (m *DatacenterSpecKubevirt) ContextValidate(ctx context.Context, formats st
 	}
 
 	if err := m.contextValidateProviderNetwork(ctx, formats); err != nil {
+		res = append(res, err)
+	}
+
+	if err := m.contextValidateSecureBootEnforcement(ctx, formats); err != nil {
 		res = append(res, err)
 	}
 
@@ -597,6 +625,24 @@ func (m *DatacenterSpecKubevirt) contextValidateProviderNetwork(ctx context.Cont
 			}
 			return err
 		}
+	}
+
+	return nil
+}
+
+func (m *DatacenterSpecKubevirt) contextValidateSecureBootEnforcement(ctx context.Context, formats strfmt.Registry) error {
+
+	if swag.IsZero(m.SecureBootEnforcement) { // not required
+		return nil
+	}
+
+	if err := m.SecureBootEnforcement.ContextValidate(ctx, formats); err != nil {
+		if ve, ok := err.(*errors.Validation); ok {
+			return ve.ValidateName("secureBootEnforcement")
+		} else if ce, ok := err.(*errors.CompositeError); ok {
+			return ce.ValidateName("secureBootEnforcement")
+		}
+		return err
 	}
 
 	return nil

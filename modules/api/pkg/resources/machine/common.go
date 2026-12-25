@@ -595,6 +595,7 @@ func GetKubevirtProviderConfig(cluster *kubermaticv1.Cluster, nodeSpec apiv1.Nod
 			DNSPolicy:        providerconfig.ConfigVarString{Value: dc.Spec.Kubevirt.DNSPolicy},
 			DNSConfig:        dc.Spec.Kubevirt.DNSConfig.DeepCopy(),
 			EvictionStrategy: string(dc.Spec.Kubevirt.VMEvictionStrategy),
+			BootMode:         kubevirt.BootMode(nodeSpec.Cloud.Kubevirt.BootMode),
 		},
 		Affinity: kubevirt.Affinity{
 			NodeAffinityPreset: kubevirt.NodeAffinityPreset{

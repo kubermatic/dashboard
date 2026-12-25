@@ -601,6 +601,9 @@ func PatchEndpoint(
 	newInternalCluster.Spec.HumanReadableName = patchedCluster.Name
 	newInternalCluster.Labels = patchedCluster.Labels
 	newInternalCluster.Annotations = patchedCluster.Annotations
+	if kubevirtMachineDeploymentSecureBoot(oldInternalCluster.Spec.Cloud) != kubevirtMachineDeploymentSecureBoot(patchedCluster.Spec.Cloud) {
+		return nil, utilerrors.NewBadRequest("spec.cloud.kubevirt.machineDeploymentSecureBoot cannot be changed for an existing cluster with the KKP API, a KKP administrator has to change it on the Cluster object")
+	}
 	newInternalCluster.Spec.Cloud = patchedCluster.Spec.Cloud
 	newInternalCluster.Spec.MachineNetworks = patchedCluster.Spec.MachineNetworks
 	newInternalCluster.Spec.Version = patchedCluster.Spec.Version
@@ -1595,4 +1598,12 @@ func validateApplications(apps []apiv1.Application) error {
 		}
 	}
 	return nil
+}
+
+func kubevirtMachineDeploymentSecureBoot(cloud kubermaticv1.CloudSpec) kubermaticv1.KubeVirtMachineDeploymentSecureBoot {
+	if cloud.Kubevirt == nil {
+		return ""
+	}
+
+	return cloud.Kubevirt.MachineDeploymentSecureBoot
 }

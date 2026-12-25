@@ -273,6 +273,10 @@ github.com/buildkite/interpolate v0.1.5 h1:v2Ji3voik69UZlbfoqzx+qfcsOKLA61nHdU79
 github.com/buildkite/interpolate v0.1.5/go.mod h1:dHnrwHew5O8VNOAgMDpwRlFnhL5VSN6M1bHVmRZ9Ccc=
 github.com/buildkite/roko v1.4.0 h1:DxixoCdpNqxu4/1lXrXbfsKbJSd7r1qoxtef/TT2J80=
 github.com/buildkite/roko v1.4.0/go.mod h1:0vbODqUFEcVf4v2xVXRfZZRsqJVsCCHTG/TBRByGK4E=
+github.com/buraksekili/kubermatic/sdk/v2 v2.0.0-20261224203307-6b0a0a532ea9 h1:jFev1JR8rxjymEN16XcSXxNn5s6J607XM0TEO+REzyY=
+github.com/buraksekili/kubermatic/sdk/v2 v2.0.0-20261224203307-6b0a0a532ea9/go.mod h1:VnSW716a3RUWbRLJzVKmYVHmO3s6+q8zjzZy0kjzuSg=
+github.com/buraksekili/kubermatic/v2 v2.0.0-20261224203307-6b0a0a532ea9 h1:VXmHx853Pu1X17Tlq9IaSDWdViQQNP9LxtdZ5EpDB/s=
+github.com/buraksekili/kubermatic/v2 v2.0.0-20261224203307-6b0a0a532ea9/go.mod h1:RYykZtT5X/Yr6pfyqr7L/uhcTN8K4Tpz54LABsZhjGU=
 github.com/bytecodealliance/wasmtime-go/v39 v39.0.1 h1:RibaT47yiyCRxMOj/l2cvL8cWiWBSqDXHyqsa9sGcCE=
 github.com/bytecodealliance/wasmtime-go/v39 v39.0.1/go.mod h1:miR4NYIEBXeDNamZIzpskhJ0z/p8al+lwMWylQ/ZJb4=
 github.com/cenkalti/backoff v2.2.1+incompatible h1:tNowT99t7UNflLxfYYSlKYsBpXdEet03Pg2g16Swow4=
@@ -1641,10 +1645,6 @@ honnef.co/go/tools v0.0.0-20190102054323-c2f93a96b099/go.mod h1:rf3lG4BRIbNafJWh
 honnef.co/go/tools v0.0.0-20190523083050-ea95bdfd59fc/go.mod h1:rf3lG4BRIbNafJWhAfAdb/ePZxsR/4RtNHQocxwk9r4=
 k8c.io/kubeone v1.12.3 h1:b+dmLJDsofUiDHzyUmR512wXnF5LDDI1KpHsS/BTbrY=
 k8c.io/kubeone v1.12.3/go.mod h1:saB47KgCNP2028b/ZHZlNal1p7xHqmVfc3LSj+WOW/A=
-k8c.io/kubermatic/sdk/v2 v2.31.1-0.20261214175015-92c58dec93e6 h1:/g6OluIFNaeAO2VNK1xxFpJ3oqQ9XQAG7Agyt+2H0mg=
-k8c.io/kubermatic/sdk/v2 v2.31.1-0.20261214175015-92c58dec93e6/go.mod h1:VnSW716a3RUWbRLJzVKmYVHmO3s6+q8zjzZy0kjzuSg=
-k8c.io/kubermatic/v2 v2.31.1-0.20261214175015-92c58dec93e6 h1:bC2Nw2qA8Uz8mQxfyHmhi8S202eYQEMp4hTkMmvr/lA=
-k8c.io/kubermatic/v2 v2.31.1-0.20261214175015-92c58dec93e6/go.mod h1:rI1IpZhuEGG7loLb7Pe25NoqhbWHNv0wmG0mzUHkZJE=
 k8c.io/machine-controller/sdk v1.67.1-0.20261208155853-b9158810eec3 h1:JSVGQ24W/aTo0A79xumBYM050sh/6PZ6Q7unR/syWJ0=
 k8c.io/machine-controller/sdk v1.67.1-0.20261208155853-b9158810eec3/go.mod h1:yOSHvTc8mc/r8VcpXQR+/IQyoEv6d2Q69kZTU/uhpuA=
 k8c.io/operating-system-manager v1.12.1-0.20261127115533-5ba27874f350 h1:C3zi8fB4fPXWGLzKazEJt5BGKNW+cqt6AI4NMw4YaVs=

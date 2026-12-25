@@ -120,6 +120,12 @@ export class HetznerDatacenterSpec {
 
 export class KubeVirtDatacenterSpec {
   nodeDefaults?: KubeVirtNodeDefaults;
+  secureBootEnforcement?: KubeVirtSecureBootEnforcement;
+}
+
+export enum KubeVirtSecureBootEnforcement {
+  Audit = 'Audit',
+  Enforce = 'Enforce',
 }
 
 export class KubeVirtNodeDefaults {

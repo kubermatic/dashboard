@@ -24,6 +24,9 @@ type PublicKubevirtCloudSpec struct {
 
 	// v p c name
 	VPCName string `json:"vpcName,omitempty"`
+
+	// machine deployment secure boot
+	MachineDeploymentSecureBoot KubeVirtMachineDeploymentSecureBoot `json:"machineDeploymentSecureBoot,omitempty"`
 }
 
 // Validate validates this public kubevirt cloud spec
@@ -31,6 +34,10 @@ func (m *PublicKubevirtCloudSpec) Validate(formats strfmt.Registry) error {
 	var res []error
 
 	if err := m.validatePreAllocatedDataVolumes(formats); err != nil {
+		res = append(res, err)
+	}
+
+	if err := m.validateMachineDeploymentSecureBoot(formats); err != nil {
 		res = append(res, err)
 	}
 
@@ -66,11 +73,32 @@ func (m *PublicKubevirtCloudSpec) validatePreAllocatedDataVolumes(formats strfmt
 	return nil
 }
 
+func (m *PublicKubevirtCloudSpec) validateMachineDeploymentSecureBoot(formats strfmt.Registry) error {
+	if swag.IsZero(m.MachineDeploymentSecureBoot) { // not required
+		return nil
+	}
+
+	if err := m.MachineDeploymentSecureBoot.Validate(formats); err != nil {
+		if ve, ok := err.(*errors.Validation); ok {
+			return ve.ValidateName("machineDeploymentSecureBoot")
+		} else if ce, ok := err.(*errors.CompositeError); ok {
+			return ce.ValidateName("machineDeploymentSecureBoot")
+		}
+		return err
+	}
+
+	return nil
+}
+
 // ContextValidate validate this public kubevirt cloud spec based on the context it is used
 func (m *PublicKubevirtCloudSpec) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
 	var res []error
 
 	if err := m.contextValidatePreAllocatedDataVolumes(ctx, formats); err != nil {
+		res = append(res, err)
+	}
+
+	if err := m.contextValidateMachineDeploymentSecureBoot(ctx, formats); err != nil {
 		res = append(res, err)
 	}
 
@@ -100,6 +128,24 @@ func (m *PublicKubevirtCloudSpec) contextValidatePreAllocatedDataVolumes(ctx con
 			}
 		}
 
+	}
+
+	return nil
+}
+
+func (m *PublicKubevirtCloudSpec) contextValidateMachineDeploymentSecureBoot(ctx context.Context, formats strfmt.Registry) error {
+
+	if swag.IsZero(m.MachineDeploymentSecureBoot) { // not required
+		return nil
+	}
+
+	if err := m.MachineDeploymentSecureBoot.ContextValidate(ctx, formats); err != nil {
+		if ve, ok := err.(*errors.Validation); ok {
+			return ve.ValidateName("machineDeploymentSecureBoot")
+		} else if ce, ok := err.(*errors.CompositeError); ok {
+			return ce.ValidateName("machineDeploymentSecureBoot")
+		}
+		return err
 	}
 
 	return nil
