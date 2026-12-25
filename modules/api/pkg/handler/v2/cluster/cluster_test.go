@@ -2299,3 +2299,112 @@ func decodeProjectClusterListOrDie(r io.Reader, t *testing.T) test.NewClusterV1S
 	}
 	return test.NewClusterV1SliceWrapper(clusterListResp.Clusters)
 }
+
+func TestPatchClusterKubevirtMachineDeploymentSecureBoot(t *testing.T) {
+	t.Parallel()
+
+	// a kubeconfig that parses; the test never connects to the KubeVirt cluster
+	const kubeconfig = `{"apiVersion":"v1","kind":"Config","clusters":[{"name":"infra","cluster":{"server":"https://127.0.0.1:1"}}],"users":[{"name":"infra","user":{"token":"token"}}],"contexts":[{"name":"infra","context":{"cluster":"infra","user":"infra"}}],"current-context":"infra"}`
+	const rejected = `{"error":{"code":400,"message":"spec.cloud.kubevirt.machineDeploymentSecureBoot cannot be changed for an existing cluster with the KKP API, a KKP administrator has to change it on the Cluster object"}}`
+
+	testcases := []struct {
+		name            string
+		existing        kubermaticv1.KubeVirtMachineDeploymentSecureBoot
+		body            string
+		expectedStatus  int
+		expectedSetting kubermaticv1.KubeVirtMachineDeploymentSecureBoot
+	}{
+		{
+			name:            "unrelated patch keeps the setting",
+			existing:        kubermaticv1.KubeVirtMachineDeploymentSecureBootEnabled,
+			body:            `{"name":"renamed"}`,
+			expectedStatus:  http.StatusOK,
+			expectedSetting: kubermaticv1.KubeVirtMachineDeploymentSecureBootEnabled,
+		},
+		{
+			name:            "patch of another KubeVirt field keeps the setting",
+			existing:        kubermaticv1.KubeVirtMachineDeploymentSecureBootEnabled,
+			body:            `{"spec":{"cloud":{"kubevirt":{"vpcName":"vpc"}}}}`,
+			expectedStatus:  http.StatusOK,
+			expectedSetting: kubermaticv1.KubeVirtMachineDeploymentSecureBootEnabled,
+		},
+		{
+			name:            "patch with the same value is accepted",
+			existing:        kubermaticv1.KubeVirtMachineDeploymentSecureBootEnabled,
+			body:            `{"spec":{"cloud":{"kubevirt":{"machineDeploymentSecureBoot":"Enabled"}}}}`,
+			expectedStatus:  http.StatusOK,
+			expectedSetting: kubermaticv1.KubeVirtMachineDeploymentSecureBootEnabled,
+		},
+		{
+			name:            "removing the setting is rejected",
+			existing:        kubermaticv1.KubeVirtMachineDeploymentSecureBootEnabled,
+			body:            `{"spec":{"cloud":{"kubevirt":{"machineDeploymentSecureBoot":null}}}}`,
+			expectedStatus:  http.StatusBadRequest,
+			expectedSetting: kubermaticv1.KubeVirtMachineDeploymentSecureBootEnabled,
+		},
+		{
+			name:           "turning the setting on is rejected",
+			body:           `{"spec":{"cloud":{"kubevirt":{"machineDeploymentSecureBoot":"Enabled"}}}}`,
+			expectedStatus: http.StatusBadRequest,
+		},
+		{
+			name:           "unrelated patch of a cluster without the setting",
+			body:           `{"name":"renamed"}`,
+			expectedStatus: http.StatusOK,
+		},
+	}
+
+	for _, tc := range testcases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cluster := test.GenCluster("keen-snyder", "clusterAbc", test.GenDefaultProject().Name, time.Date(2013, 02, 03, 19, 54, 0, 0, time.UTC))
+			cluster.Spec.Features = map[string]bool{kubermaticv1.ClusterFeatureCCMClusterName: true}
+			cluster.Spec.Cloud = kubermaticv1.CloudSpec{
+				DatacenterName: "KubevirtDC",
+				ProviderName:   string(kubermaticv1.KubevirtCloudProvider),
+				Kubevirt: &kubermaticv1.KubevirtCloudSpec{
+					Kubeconfig:                  kubeconfig,
+					MachineDeploymentSecureBoot: tc.existing,
+				},
+			}
+
+			req := httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/api/v2/projects/%s/clusters/%s", test.GenDefaultProject().Name, cluster.Name), strings.NewReader(tc.body))
+			res := httptest.NewRecorder()
+			// the namespaced mode keeps the API from listing the storage classes of the KubeVirt cluster
+			seed := test.GenTestSeed(func(seed *kubermaticv1.Seed) {
+				seed.Spec.Datacenters[cluster.Spec.Cloud.DatacenterName].Spec.Kubevirt.NamespacedMode = &kubermaticv1.NamespacedMode{Enabled: true}
+			})
+			ep, clients, err := test.CreateTestEndpointAndGetClients(*test.GenDefaultAPIUser(), nil, nil, nil, test.GenDefaultKubermaticObjects(seed, cluster), nil, hack.NewTestRouting)
+			if err != nil {
+				t.Fatalf("failed to create test endpoint: %v", err)
+			}
+
+			ep.ServeHTTP(res, req)
+			if res.Code != tc.expectedStatus {
+				t.Fatalf("expected HTTP status code %d, got %d: %s", tc.expectedStatus, res.Code, res.Body.String())
+			}
+			if tc.expectedStatus == http.StatusBadRequest {
+				test.CompareWithResult(t, res, rejected)
+			}
+
+			stored := &kubermaticv1.Cluster{}
+			if err := clients.FakeSeedClient.Get(context.Background(), ctrlruntimeclient.ObjectKeyFromObject(cluster), stored); err != nil {
+				t.Fatalf("failed to get cluster: %v", err)
+			}
+			if got := stored.Spec.Cloud.Kubevirt.MachineDeploymentSecureBoot; got != tc.expectedSetting {
+				t.Errorf("expected machineDeploymentSecureBoot %q on the cluster, got %q", tc.expectedSetting, got)
+			}
+
+			if tc.expectedStatus == http.StatusOK {
+				response := &apiv1.Cluster{}
+				if err := json.Unmarshal(res.Body.Bytes(), response); err != nil {
+					t.Fatalf("failed to decode response: %v", err)
+				}
+				if got := response.Spec.Cloud.Kubevirt.MachineDeploymentSecureBoot; got != tc.expectedSetting {
+					t.Errorf("expected machineDeploymentSecureBoot %q in the response, got %q", tc.expectedSetting, got)
+				}
+			}
+		})
+	}
+}

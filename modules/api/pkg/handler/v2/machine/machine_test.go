@@ -2222,6 +2222,8 @@ func TestPatchKubevirtMachineDeploymentBootMode(t *testing.T) {
 	testcases := []struct {
 		name                 string
 		bootMode             string
+		enforcement          kubermaticv1.KubeVirtSecureBootEnforcement
+		clusterSetting       kubermaticv1.KubeVirtMachineDeploymentSecureBoot
 		body                 string
 		expectedBootMode     string
 		providerSpecMustStay bool
@@ -2237,6 +2239,17 @@ func TestPatchKubevirtMachineDeploymentBootMode(t *testing.T) {
 		{name: "turn Secure Boot on", bootMode: "", body: `{"spec":{"template":{"cloud":{"kubevirt":{"bootMode":"UEFISecureBoot"}}}}}`, expectedBootMode: "UEFISecureBoot"},
 		{name: "replace BIOS with Secure Boot", bootMode: "BIOS", body: `{"spec":{"template":{"cloud":{"kubevirt":{"bootMode":"UEFISecureBoot"}}}}}`, expectedBootMode: "UEFISecureBoot"},
 		{name: "remove bootMode", bootMode: "UEFISecureBoot", body: `{"spec":{"template":{"cloud":{"kubevirt":{"bootMode":null}}}}}`, expectedBootMode: ""},
+		// the API never adds bootMode on an edit: under Enforce and under the Cluster setting, old
+		// machine deployments keep their nodes until a user or the KKP controller switches them
+		{name: "scale with unset bootMode under Enforce", bootMode: "", enforcement: kubermaticv1.KubeVirtSecureBootEnforcementEnforce, body: scale, expectedBootMode: "", providerSpecMustStay: true},
+		{name: "unrelated edit with unset bootMode under Enforce", bootMode: "", enforcement: kubermaticv1.KubeVirtSecureBootEnforcementEnforce, body: fullTemplate, expectedBootMode: "", providerSpecMustStay: true},
+		{name: "scale with BIOS under Enforce", bootMode: "BIOS", enforcement: kubermaticv1.KubeVirtSecureBootEnforcementEnforce, body: scale, expectedBootMode: "BIOS", providerSpecMustStay: true},
+		{name: "scale with UEFISecureBoot under Enforce", bootMode: "UEFISecureBoot", enforcement: kubermaticv1.KubeVirtSecureBootEnforcementEnforce, body: scale, expectedBootMode: "UEFISecureBoot", providerSpecMustStay: true},
+		{name: "unrelated edit with UEFISecureBoot under Enforce", bootMode: "UEFISecureBoot", enforcement: kubermaticv1.KubeVirtSecureBootEnforcementEnforce, body: fullTemplate, expectedBootMode: "UEFISecureBoot", providerSpecMustStay: true},
+		{name: "scale with unset bootMode under Audit", bootMode: "", enforcement: kubermaticv1.KubeVirtSecureBootEnforcementAudit, body: scale, expectedBootMode: "", providerSpecMustStay: true},
+		{name: "scale with unset bootMode under the Cluster setting", bootMode: "", clusterSetting: kubermaticv1.KubeVirtMachineDeploymentSecureBootEnabled, body: scale, expectedBootMode: "", providerSpecMustStay: true},
+		{name: "scale with UEFISecureBoot under the Cluster setting", bootMode: "UEFISecureBoot", clusterSetting: kubermaticv1.KubeVirtMachineDeploymentSecureBootEnabled, body: scale, expectedBootMode: "UEFISecureBoot", providerSpecMustStay: true},
+		{name: "unrelated edit with UEFISecureBoot under the Cluster setting", bootMode: "UEFISecureBoot", clusterSetting: kubermaticv1.KubeVirtMachineDeploymentSecureBootEnabled, body: fullTemplate, expectedBootMode: "UEFISecureBoot", providerSpecMustStay: true},
 		{name: "remove bootMode with an empty value", bootMode: "UEFISecureBoot", body: `{"spec":{"template":{"cloud":{"kubevirt":{"bootMode":""}}}}}`, expectedBootMode: ""},
 	}
 
@@ -2245,6 +2258,10 @@ func TestPatchKubevirtMachineDeploymentBootMode(t *testing.T) {
 			t.Parallel()
 
 			cluster := genKubevirtTestCluster()
+			cluster.Spec.Cloud.Kubevirt.MachineDeploymentSecureBoot = tc.clusterSetting
+			seed := test.GenTestSeed(func(seed *kubermaticv1.Seed) {
+				seed.Spec.Datacenters[cluster.Spec.Cloud.DatacenterName].Spec.Kubevirt.SecureBootEnforcement = tc.enforcement
+			})
 			existing := genKubevirtTestMachineDeployment(t, cluster, tc.bootMode)
 			before := string(existing.Spec.Template.Spec.ProviderSpec.Value.Raw)
 
@@ -2252,7 +2269,7 @@ func TestPatchKubevirtMachineDeploymentBootMode(t *testing.T) {
 				test.GenDefaultProject().Name, cluster.Name, existing.Name), strings.NewReader(tc.body))
 			res := httptest.NewRecorder()
 			ep, clients, err := test.CreateTestEndpointAndGetClients(*test.GenDefaultAPIUser(), nil, nil,
-				[]ctrlruntimeclient.Object{existing}, test.GenDefaultKubermaticObjects(test.GenTestSeed(), cluster), nil, hack.NewTestRouting)
+				[]ctrlruntimeclient.Object{existing}, test.GenDefaultKubermaticObjects(seed, cluster), nil, hack.NewTestRouting)
 			if err != nil {
 				t.Fatalf("failed to create test endpoint: %v", err)
 			}

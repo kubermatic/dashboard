@@ -40611,6 +40611,9 @@
       "type": "object",
       "title": "PublicKubevirtCloudSpec is a public counterpart of apiv1.KubevirtCloudSpec.",
       "properties": {
+        "machineDeploymentSecureBoot": {
+          "$ref": "#/definitions/KubeVirtMachineDeploymentSecureBoot"
+        },
         "preAllocatedDataVolumes": {
           "type": "array",
           "items": {

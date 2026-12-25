@@ -25,18 +25,27 @@ import {FormBuilder, NG_VALIDATORS, NG_VALUE_ACCESSOR, Validators} from '@angula
 import {FilteredComboboxComponent} from '@app/shared/components/combobox/component';
 import {KubeVirtVPC} from '@app/shared/entity/provider/kubevirt';
 import {ClusterSpecService} from '@core/services/cluster-spec';
+import {DatacenterService} from '@core/services/datacenter';
 import {PresetsService} from '@core/services/wizard/presets';
-import {CloudSpec, Cluster, ClusterSpec, KubeVirtCloudSpec} from '@shared/entity/cluster';
+import {
+  CloudSpec,
+  Cluster,
+  ClusterSpec,
+  KubeVirtCloudSpec,
+  KubeVirtMachineDeploymentSecureBoot,
+} from '@shared/entity/cluster';
+import {KubeVirtSecureBootEnforcement} from '@shared/entity/datacenter';
 import {NodeProvider} from '@shared/model/NodeProviderConstants';
 import {BaseFormValidator} from '@shared/validators/base-form.validator';
 import _ from 'lodash';
-import {EMPTY, merge, Observable, onErrorResumeNext} from 'rxjs';
-import {catchError, debounceTime, distinctUntilChanged, filter, switchMap, takeUntil, tap} from 'rxjs/operators';
+import {EMPTY, merge, Observable, of, onErrorResumeNext} from 'rxjs';
+import {catchError, debounceTime, distinctUntilChanged, filter, switchMap, take, takeUntil, tap} from 'rxjs/operators';
 import {DEFAULT_DEBOUNCE_TIME_MS} from '@shared/constants/common';
 
 export enum Controls {
   Kubeconfig = 'kubeconfig',
   VPC = 'vpc',
+  MachineDeploymentSecureBoot = 'machineDeploymentSecureBoot',
 }
 
 enum VPCState {
@@ -70,6 +79,7 @@ export class KubeVirtProviderBasicComponent extends BaseFormValidator implements
   vpcList: KubeVirtVPC[] = [];
   selectedVPC = '';
   vpcLabel = VPCState.Empty;
+  isSecureBootEnforced = false;
 
   @ViewChild('vpcCombobox')
   private readonly _vpcCombobox: FilteredComboboxComponent;
@@ -78,6 +88,7 @@ export class KubeVirtProviderBasicComponent extends BaseFormValidator implements
     private readonly _builder: FormBuilder,
     private readonly _presets: PresetsService,
     private readonly _clusterSpecService: ClusterSpecService,
+    private readonly _datacenterService: DatacenterService,
     private readonly _cdr: ChangeDetectorRef
   ) {
     super('KubeVirt Provider Basic');
@@ -87,6 +98,10 @@ export class KubeVirtProviderBasicComponent extends BaseFormValidator implements
     this.form = this._builder.group({
       [Controls.Kubeconfig]: this._builder.control('', Validators.required),
       [Controls.VPC]: this._builder.control(''),
+      [Controls.MachineDeploymentSecureBoot]: this._builder.control(
+        this._clusterSpecService.cluster.spec.cloud.kubevirt?.machineDeploymentSecureBoot ===
+          KubeVirtMachineDeploymentSecureBoot.Enabled
+      ),
     });
 
     this.form.valueChanges
@@ -96,7 +111,7 @@ export class KubeVirtProviderBasicComponent extends BaseFormValidator implements
 
     this._presets.presetChanges.pipe(takeUntil(this._unsubscribe)).subscribe(preset =>
       Object.values(Controls)
-        .filter(control => control !== Controls.VPC)
+        .filter(control => control !== Controls.VPC && control !== Controls.MachineDeploymentSecureBoot)
         .forEach(control => {
           this.isPresetSelected = !!preset;
           this._enable(!this.isPresetSelected, control);
@@ -119,6 +134,20 @@ export class KubeVirtProviderBasicComponent extends BaseFormValidator implements
     merge(this._clusterSpecService.providerChanges, this._clusterSpecService.datacenterChanges)
       .pipe(takeUntil(this._unsubscribe))
       .subscribe(_ => this.form.reset());
+
+    this.form
+      .get(Controls.MachineDeploymentSecureBoot)
+      .valueChanges.pipe(takeUntil(this._unsubscribe))
+      .subscribe(enabled => this._setMachineDeploymentSecureBoot(enabled));
+
+    merge(of(null), this._clusterSpecService.providerChanges, this._clusterSpecService.datacenterChanges)
+      .pipe(filter(_ => this._clusterSpecService.provider === NodeProvider.KUBEVIRT))
+      .pipe(filter(_ => !!this._clusterSpecService.datacenter))
+      .pipe(switchMap(_ => this._datacenterService.getDatacenter(this._clusterSpecService.datacenter).pipe(take(1))))
+      .pipe(takeUntil(this._unsubscribe))
+      .subscribe(dc =>
+        this._enforceSecureBoot(dc?.spec?.kubevirt?.secureBootEnforcement === KubeVirtSecureBootEnforcement.Enforce)
+      );
   }
 
   ngOnDestroy(): void {
@@ -135,6 +164,12 @@ export class KubeVirtProviderBasicComponent extends BaseFormValidator implements
     }
 
     return '';
+  }
+
+  get secureBootTooltip(): string {
+    return this.isSecureBootEnforced
+      ? 'The administrator enforces Secure Boot for this datacenter.'
+      : 'KKP turns on Secure Boot for all machine deployments of this cluster, including those added later. Flatcar machine deployments are skipped. After the cluster is created, only an administrator can change this setting.';
   }
 
   onVPCChange(vpc: string): void {
@@ -175,6 +210,34 @@ export class KubeVirtProviderBasicComponent extends BaseFormValidator implements
     this._cdr.detectChanges();
   }
 
+  private _enforceSecureBoot(isEnforced: boolean): void {
+    const control = this.form.get(Controls.MachineDeploymentSecureBoot);
+    this.isSecureBootEnforced = isEnforced;
+
+    if (isEnforced) {
+      control.setValue(true);
+      control.disable();
+    } else if (control.disabled) {
+      control.enable();
+      control.setValue(false);
+    }
+  }
+
+  // The setting is written directly, as merging a cluster entity cannot remove it again.
+  private _setMachineDeploymentSecureBoot(enabled: boolean): void {
+    const kubevirt = this._clusterSpecService.cluster.spec.cloud.kubevirt;
+    if (!kubevirt) {
+      return;
+    }
+
+    if (enabled) {
+      kubevirt.machineDeploymentSecureBoot = KubeVirtMachineDeploymentSecureBoot.Enabled;
+    } else {
+      delete kubevirt.machineDeploymentSecureBoot;
+    }
+    this._clusterSpecService.clusterChanges.emit(this._clusterSpecService.cluster);
+  }
+
   private _hasRequiredCredentials(): boolean {
     return (
       !!this._clusterSpecService.cluster.spec.cloud.kubevirt &&
@@ -195,6 +258,10 @@ export class KubeVirtProviderBasicComponent extends BaseFormValidator implements
   private _areAllControlsEmpty(): boolean {
     return Object.values(Controls).every(control => {
       const value = this.form.get(control).value;
+      if (control === Controls.MachineDeploymentSecureBoot) {
+        // not a credential, so it does not decide whether presets can be used
+        return true;
+      }
       if (control === Controls.VPC) {
         // For VPC, check if the selected value is empty
         return !value || value === '' || !value?.select;

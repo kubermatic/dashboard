@@ -20,12 +20,14 @@ import {ClusterSpecService} from '@core/services/cluster-spec';
 import {DatacenterService} from '@core/services/datacenter';
 import {GlobalModule} from '@core/services/global/module';
 import {NodeDataService} from '@core/services/node-data/service';
+import {KubeVirtMachineDeploymentSecureBoot} from '@shared/entity/cluster';
+import {KubeVirtSecureBootEnforcement} from '@shared/entity/datacenter';
 import {KubeVirtBootMode, KubeVirtNodeSpec} from '@shared/entity/node';
 import {OperatingSystem} from '@shared/model/NodeProviderConstants';
 import {NodeData} from '@shared/model/NodeSpecChange';
 import {MatDialogMock} from '@test/services/mat-dialog-mock';
 import _ from 'lodash';
-import {EMPTY, of, ReplaySubject} from 'rxjs';
+import {EMPTY, of, ReplaySubject, Subject} from 'rxjs';
 import {KubeVirtBasicNodeDataComponent} from './component';
 
 // Merges node data as the real NodeDataService does.
@@ -42,8 +44,11 @@ class NodeDataServiceMock {
     subnets: () => EMPTY,
   };
 
-  constructor(kubevirt?: Partial<KubeVirtNodeSpec>) {
+  constructor(kubevirt?: Partial<KubeVirtNodeSpec>, isExisting = false) {
     this._nodeData.spec.cloud.kubevirt = kubevirt as KubeVirtNodeSpec;
+    if (isExisting) {
+      this._nodeData.creationTimestamp = new Date();
+    }
   }
 
   set nodeData(data: NodeData) {
@@ -63,6 +68,7 @@ describe('KubeVirtBasicNodeDataComponent', () => {
   let fixture: ComponentFixture<KubeVirtBasicNodeDataComponent>;
   let component: KubeVirtBasicNodeDataComponent;
   let nodeDataService: NodeDataServiceMock;
+  let clusterSpecService: any;
 
   const existingMachineDeployment = (bootMode?: KubeVirtBootMode): Partial<KubeVirtNodeSpec> => ({
     cpus: '2',
@@ -73,16 +79,28 @@ describe('KubeVirtBasicNodeDataComponent', () => {
     ...(bootMode ? {bootMode} : {}),
   });
 
-  const setup = (kubevirt?: Partial<KubeVirtNodeSpec>): void => {
-    nodeDataService = new NodeDataServiceMock(kubevirt);
+  interface Policy {
+    enforcement?: KubeVirtSecureBootEnforcement;
+    clusterSetting?: KubeVirtMachineDeploymentSecureBoot;
+  }
+
+  const setup = (kubevirt?: Partial<KubeVirtNodeSpec>, policy: Policy = {}): void => {
+    nodeDataService = new NodeDataServiceMock(kubevirt, !!kubevirt);
+    clusterSpecService = {
+      clusterChanges: new Subject<void>(),
+      datacenterChanges: EMPTY,
+      datacenter: 'dc',
+      cluster: {spec: {cloud: {kubevirt: {machineDeploymentSecureBoot: policy.clusterSetting}}}},
+    };
+    const datacenter = {spec: {kubevirt: {secureBootEnforcement: policy.enforcement}}};
 
     TestBed.configureTestingModule({
       imports: [ReactiveFormsModule],
       declarations: [KubeVirtBasicNodeDataComponent],
       providers: [
         {provide: NodeDataService, useValue: nodeDataService},
-        {provide: ClusterSpecService, useValue: {datacenterChanges: EMPTY, datacenter: '', cluster: {}}},
-        {provide: DatacenterService, useValue: {getDatacenter: () => of(undefined)}},
+        {provide: ClusterSpecService, useValue: clusterSpecService},
+        {provide: DatacenterService, useValue: {getDatacenter: () => of(datacenter)}},
         {provide: MatDialog, useClass: MatDialogMock},
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -97,6 +115,9 @@ describe('KubeVirtBasicNodeDataComponent', () => {
 
   const setSecureBoot = (value: boolean): void => component.form.get(component.Controls.SecureBoot).setValue(value);
   const bootMode = (): string => nodeDataService.nodeData.spec.cloud.kubevirt.bootMode;
+  const setOperatingSystem = (os: OperatingSystem): void => nodeDataService.operatingSystemChanges.next(os);
+  const enforce = {enforcement: KubeVirtSecureBootEnforcement.Enforce};
+  const clusterSetting = {clusterSetting: KubeVirtMachineDeploymentSecureBoot.Enabled};
 
   it('should leave the boot mode unset for a new machine deployment', () => {
     setup();
@@ -152,13 +173,93 @@ describe('KubeVirtBasicNodeDataComponent', () => {
   it('should warn about Flatcar only while Secure Boot is on', () => {
     setup();
 
-    nodeDataService.operatingSystemChanges.next(OperatingSystem.Flatcar);
-    expect(component.isFlatcarSecureBootWarningVisible).toBe(false);
+    setOperatingSystem(OperatingSystem.Flatcar);
+    expect(component.flatcarSecureBootWarning).toBe('');
 
     setSecureBoot(true);
-    expect(component.isFlatcarSecureBootWarningVisible).toBe(true);
+    expect(component.flatcarSecureBootWarning).toContain('will not join the cluster');
 
-    nodeDataService.operatingSystemChanges.next(OperatingSystem.Ubuntu);
-    expect(component.isFlatcarSecureBootWarningVisible).toBe(false);
+    setOperatingSystem(OperatingSystem.Ubuntu);
+    expect(component.flatcarSecureBootWarning).toBe('');
+  });
+
+  it('should leave the checkbox free under Audit', () => {
+    setup(undefined, {enforcement: KubeVirtSecureBootEnforcement.Audit});
+
+    expect(component.isSecureBootLocked).toBe(false);
+    expect(bootMode()).toBe('');
+  });
+
+  it('should force Secure Boot for a new machine deployment under Enforce', () => {
+    setup(undefined, enforce);
+
+    expect(component.isSecureBootLocked).toBe(true);
+    expect(bootMode()).toBe(KubeVirtBootMode.UEFISecureBoot);
+    expect(component.secureBootTooltip).toContain('enforces Secure Boot');
+  });
+
+  it('should keep Flatcar selectable under Enforce and warn about it', () => {
+    setup(undefined, enforce);
+
+    setOperatingSystem(OperatingSystem.Flatcar);
+    expect(component.isSecureBootLocked).toBe(true);
+    expect(bootMode()).toBe(KubeVirtBootMode.UEFISecureBoot);
+    expect(component.flatcarSecureBootWarning).toContain('enforced for this datacenter');
+  });
+
+  [undefined, KubeVirtBootMode.BIOS, KubeVirtBootMode.UEFI].forEach(initial => {
+    [enforce, clusterSetting].forEach(policy => {
+      it(`should not switch an existing machine deployment with ${initial} boot mode (${JSON.stringify(policy)})`, () => {
+        setup(existingMachineDeployment(initial), policy);
+
+        expect(component.isSecureBootLocked).toBe(false);
+        component.form.get(component.Controls.PrimaryDiskSize).setValue('50');
+        expect(bootMode()).toBe(initial ?? '');
+
+        setSecureBoot(true);
+        expect(bootMode()).toBe(KubeVirtBootMode.UEFISecureBoot);
+        expect(component.isSecureBootLocked).toBe(false);
+      });
+    });
+  });
+
+  [enforce, clusterSetting].forEach(policy => {
+    it(`should not offer to turn Secure Boot off for an existing machine deployment (${JSON.stringify(policy)})`, () => {
+      setup(existingMachineDeployment(KubeVirtBootMode.UEFISecureBoot), policy);
+
+      expect(component.isSecureBootLocked).toBe(true);
+      expect(bootMode()).toBe(KubeVirtBootMode.UEFISecureBoot);
+    });
+  });
+
+  it('should force Secure Boot for a new machine deployment under the cluster setting, except for Flatcar', () => {
+    setup(undefined, clusterSetting);
+
+    expect(component.isSecureBootLocked).toBe(true);
+    expect(bootMode()).toBe(KubeVirtBootMode.UEFISecureBoot);
+
+    setOperatingSystem(OperatingSystem.Flatcar);
+    expect(component.isSecureBootLocked).toBe(false);
+    expect(bootMode()).toBe('');
+
+    setOperatingSystem(OperatingSystem.Ubuntu);
+    expect(component.isSecureBootLocked).toBe(true);
+    expect(bootMode()).toBe(KubeVirtBootMode.UEFISecureBoot);
+  });
+
+  it('should follow the cluster setting when it changes in the wizard', () => {
+    setup();
+    expect(component.isSecureBootLocked).toBe(false);
+
+    clusterSpecService.cluster.spec.cloud.kubevirt.machineDeploymentSecureBoot =
+      KubeVirtMachineDeploymentSecureBoot.Enabled;
+    clusterSpecService.clusterChanges.next();
+    expect(component.isSecureBootLocked).toBe(true);
+    expect(bootMode()).toBe(KubeVirtBootMode.UEFISecureBoot);
+
+    delete clusterSpecService.cluster.spec.cloud.kubevirt.machineDeploymentSecureBoot;
+    clusterSpecService.clusterChanges.next();
+    expect(component.isSecureBootLocked).toBe(false);
+    expect(bootMode()).toBe('');
   });
 });

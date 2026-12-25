@@ -33,7 +33,8 @@ import {GlobalModule} from '@core/services/global/module';
 import {NodeDataService} from '@core/services/node-data/service';
 import {QuotaCalculationService} from '@dynamic/enterprise/quotas/services/quota-calculation';
 import {ComboboxControls, FilteredComboboxComponent} from '@shared/components/combobox/component';
-import {KubeVirtNodeDefaults} from '@shared/entity/datacenter';
+import {KubeVirtMachineDeploymentSecureBoot} from '@shared/entity/cluster';
+import {KubeVirtNodeDefaults, KubeVirtSecureBootEnforcement} from '@shared/entity/datacenter';
 import {
   KubeVirtBootMode,
   KubeVirtNodeAffinityPreset,
@@ -168,6 +169,9 @@ export class KubeVirtBasicNodeDataComponent
   private readonly _instanceTypeIDSeparator = ':';
   private readonly _staticNodeDefaults: KubeVirtNodeDefaults = {cpus: '2', memory: '4000', primaryDiskSize: '25'};
   private readonly _initialData = _.cloneDeep(this._nodeDataService.nodeData.spec.cloud.kubevirt);
+  private readonly _isExistingMachineDeployment =
+    !this._nodeDataService.isInWizardMode() && !!this._nodeDataService.nodeData.creationTimestamp;
+  private _isSecureBootEnforced = false;
   private _nodeDefaults: KubeVirtNodeDefaults = this._staticNodeDefaults;
   private _quotaCalculationService: QuotaCalculationService;
   private _initialQuotaCalculationPayload: ResourceQuotaCalculationPayload;
@@ -240,6 +244,7 @@ export class KubeVirtBasicNodeDataComponent
       this.selectedOS = operatingSystem;
       this._setOSImageDropdownOptions();
       this._setOSImageLabel();
+      this._updateSecureBootLock();
     });
 
     this.form
@@ -296,7 +301,14 @@ export class KubeVirtBasicNodeDataComponent
       .subscribe(dc => {
         this._nodeDefaults = dc?.spec?.kubevirt?.nodeDefaults ?? this._staticNodeDefaults;
         this._applyNodeDefaults();
+        this._isSecureBootEnforced =
+          dc?.spec?.kubevirt?.secureBootEnforcement === KubeVirtSecureBootEnforcement.Enforce;
+        this._updateSecureBootLock();
       });
+
+    this._clusterSpecService.clusterChanges
+      .pipe(takeUntil(this._unsubscribe))
+      .subscribe(_ => this._updateSecureBootLock());
   }
 
   ngAfterViewChecked(): void {
@@ -333,8 +345,32 @@ export class KubeVirtBasicNodeDataComponent
     return this._nodeDataService.nodeData.spec.cloud.kubevirt?.topologySpreadConstraints || [];
   }
 
-  get isFlatcarSecureBootWarningVisible(): boolean {
-    return this.selectedOS === OperatingSystem.Flatcar && this.form.get(Controls.SecureBoot).value;
+  get isSecureBootLocked(): boolean {
+    return this.form.get(Controls.SecureBoot).disabled;
+  }
+
+  get secureBootTooltip(): string {
+    if (this._isSecureBootEnforced) {
+      return this.isSecureBootLocked
+        ? 'The administrator enforces Secure Boot for this datacenter.'
+        : 'The administrator enforces Secure Boot for this datacenter. This machine deployment was created without Secure Boot and keeps its nodes. Changes to its machine settings are only accepted with Secure Boot turned on.';
+    }
+
+    if (this.isSecureBootLocked) {
+      return 'Secure Boot is turned on for all machine deployments of this cluster.';
+    }
+
+    return 'The nodes boot with UEFI firmware and Secure Boot. The operating system image must support Secure Boot.';
+  }
+
+  get flatcarSecureBootWarning(): string {
+    if (this.selectedOS !== OperatingSystem.Flatcar || !this.form.get(Controls.SecureBoot).value) {
+      return '';
+    }
+
+    return this._isSecureBootEnforced
+      ? 'Secure Boot is enforced for this datacenter and Flatcar does not support Secure Boot on KubeVirt. Flatcar machine deployments will not get working nodes.'
+      : 'Flatcar does not support Secure Boot on KubeVirt. The nodes of this machine deployment will not join the cluster.';
   }
 
   get isSubnetsRequired(): boolean {
@@ -903,6 +939,43 @@ export class KubeVirtBasicNodeDataComponent
         } as NodeCloudSpec,
       } as NodeSpec,
     } as NodeData;
+  }
+
+  private get _isClusterSecureBootEnabled(): boolean {
+    return (
+      this._clusterSpecService.cluster?.spec?.cloud?.kubevirt?.machineDeploymentSecureBoot ===
+      KubeVirtMachineDeploymentSecureBoot.Enabled
+    );
+  }
+
+  private _isSecureBootRequired(): boolean {
+    if (!this._isSecureBootEnforced && !this._isClusterSecureBootEnabled) {
+      return false;
+    }
+
+    // KKP does not switch an existing machine deployment without Secure Boot on an edit, so it is
+    // not forced here either: that would replace its nodes on an unrelated edit. Once it has
+    // Secure Boot, KKP rejects switching it back.
+    if (this._isExistingMachineDeployment) {
+      return this._initialData?.bootMode === KubeVirtBootMode.UEFISecureBoot;
+    }
+
+    // the cluster setting alone leaves Flatcar machine deployments as they are
+    return this._isSecureBootEnforced || this.selectedOS !== OperatingSystem.Flatcar;
+  }
+
+  private _updateSecureBootLock(): void {
+    const control = this.form.get(Controls.SecureBoot);
+
+    if (this._isSecureBootRequired()) {
+      if (control.enabled) {
+        control.setValue(true);
+        control.disable();
+      }
+    } else if (control.disabled) {
+      control.enable();
+      control.setValue(this._initialData?.bootMode === KubeVirtBootMode.UEFISecureBoot);
+    }
   }
 
   // The checkbox only knows Secure Boot on or off. While it is off, a BIOS or UEFI value that the

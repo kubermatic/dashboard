@@ -129,14 +129,14 @@ limitations under the License.
       Secure Boot
     </mat-checkbox>
     <i class="km-icon-info km-pointer"
-       matTooltip="The nodes boot with UEFI firmware and Secure Boot. The operating system image must support Secure Boot."></i>
+       [matTooltip]="secureBootTooltip"></i>
   </div>
-  @if (isFlatcarSecureBootWarningVisible) {
+  @if (flatcarSecureBootWarning) {
   <div fxLayout="row"
        fxLayoutAlign="start center"
        fxLayoutGap="8px">
     <i class="km-icon-warning km-warning"></i>
-    <p fxFlex="95">Flatcar does not support Secure Boot on KubeVirt. The nodes of this machine deployment will not join the cluster.</p>
+    <p fxFlex="95">{{flatcarSecureBootWarning}}</p>
   </div>
   }
 
