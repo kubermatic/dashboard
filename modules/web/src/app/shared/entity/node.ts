@@ -247,6 +247,13 @@ export class KubeVirtNodeSpec {
   primaryDiskSize: string;
   nodeAffinityPreset?: KubeVirtNodeAffinityPreset;
   topologySpreadConstraints?: KubeVirtTopologySpreadConstraint[];
+  bootMode?: KubeVirtBootMode | '';
+}
+
+export enum KubeVirtBootMode {
+  BIOS = 'BIOS',
+  UEFI = 'UEFI',
+  UEFISecureBoot = 'UEFISecureBoot',
 }
 
 export class KubeVirtNodeAffinityPreset {

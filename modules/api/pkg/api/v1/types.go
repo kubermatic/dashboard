@@ -2281,6 +2281,9 @@ type KubevirtNodeSpec struct {
 	// EvictionStrategy describes the strategy to follow when a node drain occurs. If not set the default
 	// value is External and the VM will be protected by a PDB.
 	EvictionStrategy string `json:"evictionStrategy,omitempty"`
+	// BootMode is the firmware the VMs boot with: BIOS, UEFI or UEFISecureBoot. If not set, the VMs keep
+	// the KubeVirt default firmware.
+	BootMode string `json:"bootMode,omitempty"`
 }
 
 type KubevirtNodeSize struct {
@@ -2382,6 +2385,7 @@ func (spec *KubevirtNodeSpec) MarshalJSON() ([]byte, error) {
 		TopologySpreadConstraints   []TopologySpreadConstraint      `json:"topologySpreadConstraints"`
 		Subnet                      string                          `json:"subnet,omitempty"`
 		EvictionStrategy            string                          `json:"evictionStrategy,omitempty"`
+		BootMode                    string                          `json:"bootMode,omitempty"`
 	}{
 		FlavorName:                  spec.FlavorName,
 		FlavorProfile:               spec.FlavorProfile,
@@ -2399,6 +2403,7 @@ func (spec *KubevirtNodeSpec) MarshalJSON() ([]byte, error) {
 		TopologySpreadConstraints:   spec.TopologySpreadConstraints,
 		Subnet:                      spec.Subnet,
 		EvictionStrategy:            spec.EvictionStrategy,
+		BootMode:                    spec.BootMode,
 	}
 
 	return json.Marshal(&res)

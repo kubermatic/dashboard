@@ -36856,6 +36856,11 @@
         "primaryDiskSize"
       ],
       "properties": {
+        "bootMode": {
+          "description": "BootMode is the firmware the VMs boot with: BIOS, UEFI or UEFISecureBoot. If not set, the VMs keep\nthe KubeVirt default firmware.",
+          "type": "string",
+          "x-go-name": "BootMode"
+        },
         "cpus": {
           "description": "CPUs states how many cpus the kubevirt node will have.",
           "type": "string",

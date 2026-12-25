@@ -34,7 +34,13 @@ import {NodeDataService} from '@core/services/node-data/service';
 import {QuotaCalculationService} from '@dynamic/enterprise/quotas/services/quota-calculation';
 import {ComboboxControls, FilteredComboboxComponent} from '@shared/components/combobox/component';
 import {KubeVirtNodeDefaults} from '@shared/entity/datacenter';
-import {KubeVirtNodeAffinityPreset, KubeVirtNodeSpec, NodeCloudSpec, NodeSpec} from '@shared/entity/node';
+import {
+  KubeVirtBootMode,
+  KubeVirtNodeAffinityPreset,
+  KubeVirtNodeSpec,
+  NodeCloudSpec,
+  NodeSpec,
+} from '@shared/entity/node';
 import {
   KubeVirtAffinityPreset,
   KubeVirtInstanceType,
@@ -75,6 +81,7 @@ enum Controls {
   NodeAffinityPresetValues = 'nodeAffinityPresetValues',
   TopologySpreadConstraints = 'topologySpreadConstraints',
   Subnet = 'subnet',
+  SecureBoot = 'secureBoot',
 }
 
 enum ConfigurationMode {
@@ -222,6 +229,7 @@ export class KubeVirtBasicNodeDataComponent
       [Controls.NodeAffinityPresetValues]: this._builder.control(''),
       [Controls.TopologySpreadConstraints]: this._builder.control(''),
       [Controls.Subnet]: this._builder.control(''),
+      [Controls.SecureBoot]: this._builder.control(false),
     });
 
     this.form.get(Controls.Preference).disable();
@@ -323,6 +331,10 @@ export class KubeVirtBasicNodeDataComponent
 
   get topologySpreadConstraints(): KubeVirtTopologySpreadConstraint[] {
     return this._nodeDataService.nodeData.spec.cloud.kubevirt?.topologySpreadConstraints || [];
+  }
+
+  get isFlatcarSecureBootWarningVisible(): boolean {
+    return this.selectedOS === OperatingSystem.Flatcar && this.form.get(Controls.SecureBoot).value;
   }
 
   get isSubnetsRequired(): boolean {
@@ -763,6 +775,7 @@ export class KubeVirtBasicNodeDataComponent
     if (!_.isEmpty(this._initialData)) {
       this.form.get(Controls.PrimaryDiskSize).setValue(this._initialData.primaryDiskSize);
       this.form.get(Controls.PrimaryDiskOSImage).setValue(this._initialData.primaryDiskOSImage);
+      this.form.get(Controls.SecureBoot).setValue(this._initialData.bootMode === KubeVirtBootMode.UEFISecureBoot);
       this.form.get(Controls.NodeAffinityPreset).setValue(this._initialData.nodeAffinityPreset?.Type);
       this.form.get(Controls.NodeAffinityPresetKey).setValue(this._initialData.nodeAffinityPreset?.Key);
       this.nodeAffinityPresetValues = this._initialData.nodeAffinityPreset?.Values || [];
@@ -885,10 +898,23 @@ export class KubeVirtBasicNodeDataComponent
             ],
             primaryDiskSize: `${this.form.get(Controls.PrimaryDiskSize).value}G`,
             nodeAffinityPreset: nodeAffinityPresetData,
+            bootMode: this._getBootMode(),
           } as KubeVirtNodeSpec,
         } as NodeCloudSpec,
       } as NodeSpec,
     } as NodeData;
+  }
+
+  // The checkbox only knows Secure Boot on or off. While it is off, a BIOS or UEFI value that the
+  // machine deployment already has is kept, so that an unrelated edit does not replace the nodes.
+  // An empty value removes the setting.
+  private _getBootMode(): KubeVirtBootMode | '' {
+    if (this.form.get(Controls.SecureBoot).value) {
+      return KubeVirtBootMode.UEFISecureBoot;
+    }
+
+    const initialBootMode = this._initialData?.bootMode;
+    return initialBootMode && initialBootMode !== KubeVirtBootMode.UEFISecureBoot ? initialBootMode : '';
   }
 
   private _getQuotaCalculationPayload(): ResourceQuotaCalculationPayload {
