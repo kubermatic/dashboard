@@ -436,3 +436,7 @@ require (
 )
 
 replace github.com/go-openapi/swag => github.com/go-openapi/swag v0.22.3
+
+replace k8c.io/kubermatic/v2 => github.com/buraksekili/kubermatic/v2 v2.0.0-20261224203307-6b0a0a532ea9
+
+replace k8c.io/kubermatic/sdk/v2 => github.com/buraksekili/kubermatic/sdk/v2 v2.0.0-20261224203307-6b0a0a532ea9
