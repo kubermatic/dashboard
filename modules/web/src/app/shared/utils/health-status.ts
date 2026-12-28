@@ -44,7 +44,7 @@ export const clusterBackupStatus = {
   error: ['FailedValidation', 'Failed', 'Unavailable', 'Deleting'],
   running: ['New', 'Completed', 'Enabled', 'Available'],
   warning: ['WaitingForPluginOperationsPartiallyFailed', 'PartiallyFailed', 'FinalizingPartiallyFailed'],
-  pending: ['WaitingForPluginOperations', 'FinalizingafterPluginOperations', 'InProgress'],
+  pending: ['Queued', 'ReadyToStart', 'WaitingForPluginOperations', 'FinalizingafterPluginOperations', 'InProgress'],
 };
 
 export enum EncryptionAtRestStatus {
