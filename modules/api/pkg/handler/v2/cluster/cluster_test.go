@@ -43,6 +43,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/metrics/pkg/apis/metrics/v1beta1"
 	"k8s.io/utils/ptr"
 	ctrlruntimeclient "sigs.k8s.io/controller-runtime/pkg/client"
@@ -904,6 +905,100 @@ func TestDeleteClusterEndpoint(t *testing.T) {
 			ep.ServeHTTP(res, req)
 			if res.Code != tc.ExpectedListClusterKeysStatus {
 				t.Fatalf("Expected HTTP status code %d, got %d: %s", tc.ExpectedListClusterKeysStatus, res.Code, res.Body.String())
+			}
+		})
+	}
+}
+
+func TestDeleteClusterEndpointCleanupFinalizers(t *testing.T) {
+	t.Parallel()
+
+	const clusterID = "clusterAbcID"
+
+	testcases := []struct {
+		Name               string
+		Headers            map[string]string
+		ClusterFinalizers  []string
+		HTTPStatus         int
+		ExpectedFinalizers []string
+	}{
+		{
+			Name:               "no cleanup finalizers are set without headers",
+			ClusterFinalizers:  []string{kubermaticv1.NodeDeletionFinalizer},
+			HTTPStatus:         http.StatusOK,
+			ExpectedFinalizers: []string{kubermaticv1.NodeDeletionFinalizer},
+		},
+		{
+			Name:               "deleting volumes does not include retained volumes",
+			Headers:            map[string]string{"DeleteVolumes": "true", "DeleteRetainedVolumes": "false"},
+			ClusterFinalizers:  []string{kubermaticv1.NodeDeletionFinalizer},
+			HTTPStatus:         http.StatusOK,
+			ExpectedFinalizers: []string{kubermaticv1.NodeDeletionFinalizer, kubermaticv1.InClusterPVCleanupFinalizer},
+		},
+		{
+			Name:              "retained volumes are deleted together with the other volumes",
+			Headers:           map[string]string{"DeleteVolumes": "true", "DeleteRetainedVolumes": "true"},
+			ClusterFinalizers: []string{kubermaticv1.NodeDeletionFinalizer},
+			HTTPStatus:        http.StatusOK,
+			ExpectedFinalizers: []string{
+				kubermaticv1.NodeDeletionFinalizer,
+				kubermaticv1.InClusterPVCleanupFinalizer,
+				kubermaticv1.InClusterRetainedPVCleanupFinalizer,
+			},
+		},
+		{
+			Name:               "deleting retained volumes has no effect without deleting volumes",
+			Headers:            map[string]string{"DeleteLoadBalancers": "true", "DeleteRetainedVolumes": "true"},
+			ClusterFinalizers:  []string{kubermaticv1.NodeDeletionFinalizer},
+			HTTPStatus:         http.StatusOK,
+			ExpectedFinalizers: []string{kubermaticv1.NodeDeletionFinalizer, kubermaticv1.InClusterLBCleanupFinalizer},
+		},
+		{
+			// The credentials finalizer only keeps the cluster object around, so that it can be checked.
+			Name:               "no cleanup finalizers are set if the cluster was never up",
+			Headers:            map[string]string{"DeleteVolumes": "true", "DeleteRetainedVolumes": "true"},
+			ClusterFinalizers:  []string{kubermaticv1.CredentialsSecretsCleanupFinalizer},
+			HTTPStatus:         http.StatusOK,
+			ExpectedFinalizers: []string{kubermaticv1.CredentialsSecretsCleanupFinalizer},
+		},
+		{
+			Name:               "an invalid header value is rejected",
+			Headers:            map[string]string{"DeleteVolumes": "true", "DeleteRetainedVolumes": "invalid"},
+			ClusterFinalizers:  []string{kubermaticv1.NodeDeletionFinalizer},
+			HTTPStatus:         http.StatusInternalServerError,
+			ExpectedFinalizers: []string{kubermaticv1.NodeDeletionFinalizer},
+		},
+	}
+
+	for _, tc := range testcases {
+		t.Run(tc.Name, func(t *testing.T) {
+			cluster := test.GenCluster(clusterID, "clusterAbc", test.GenDefaultProject().Name, time.Date(2013, 02, 03, 19, 54, 0, 0, time.UTC))
+			cluster.Finalizers = tc.ClusterFinalizers
+
+			ep, clients, err := test.CreateTestEndpointAndGetClients(*test.GenDefaultAPIUser(), nil, nil, nil,
+				test.GenDefaultKubermaticObjects(test.GenTestSeed(), cluster), nil, hack.NewTestRouting)
+			if err != nil {
+				t.Fatalf("failed to create test endpoint: %v", err)
+			}
+
+			req := httptest.NewRequest(http.MethodDelete, fmt.Sprintf("/api/v2/projects/%s/clusters/%s", test.GenDefaultProject().Name, clusterID), nil)
+			for key, value := range tc.Headers {
+				req.Header.Set(key, value)
+			}
+			res := httptest.NewRecorder()
+			ep.ServeHTTP(res, req)
+
+			if res.Code != tc.HTTPStatus {
+				t.Fatalf("Expected HTTP status code %d, got %d: %s", tc.HTTPStatus, res.Code, res.Body.String())
+			}
+
+			deletedCluster := &kubermaticv1.Cluster{}
+			if err := clients.FakeSeedClient.Get(context.Background(), types.NamespacedName{Name: clusterID}, deletedCluster); err != nil {
+				t.Fatalf("failed to get cluster: %v", err)
+			}
+
+			if !sets.New(deletedCluster.Finalizers...).Equal(sets.New(tc.ExpectedFinalizers...)) {
+				t.Fatalf("Expected finalizers %v, got %v", tc.ExpectedFinalizers, deletedCluster.Finalizers)
 			}
 		})
 	}
