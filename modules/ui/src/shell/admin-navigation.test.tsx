@@ -22,9 +22,11 @@ it('shows the admin navigation in the admin panel', async () => {
   server.use(signedInAs({...ME, isAdmin: true}));
   const router = openPage('/settings/limits', {settings: {}});
   const navigation = within(await screen.findByRole('navigation', {name: 'Admin navigation'}));
-  ['Interface', 'Manage Resources', 'Monitoring', 'Users'].forEach(name =>
-    expect(navigation.getByText(name)).toBeInTheDocument(),
-  );
+  // Only the group of the current page is open.
+  expect(navigation.getByRole('button', {name: 'Interface'})).toHaveAttribute('aria-expanded', 'true');
+  for (const name of ['Manage Resources', 'Monitoring', 'Users']) {
+    await userEvent.click(navigation.getByRole('button', {name, expanded: false}));
+  }
   expect(navigation.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(
     [
       ...['defaults', 'limits', 'customization', 'announcements'],

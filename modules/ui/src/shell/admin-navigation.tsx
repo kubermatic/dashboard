@@ -13,35 +13,16 @@
 // limitations under the License.
 
 import type {NavItem, NavSection} from '@kubermatic/ui-kit';
-import {
-  AppWindow,
-  ArchiveRestore,
-  Bell,
-  Eye,
-  ChartColumn,
-  Gauge,
-  KeyRound,
-  Link2,
-  Megaphone,
-  PieChart,
-  ScrollText,
-  Server,
-  ShieldCheck,
-  ShieldUser,
-  SlidersHorizontal,
-  Sprout,
-  Users,
-} from '@kubermatic/ui-kit/icons';
+import {ChartColumn, Server, SlidersHorizontal, Users} from '@kubermatic/ui-kit/icons';
 import {edition} from '@edition';
-import type {ReactNode} from 'react';
 import {Link, useLocation} from 'react-router';
+import {group} from './navigation';
 
 /** The sidebar entries of the admin panel. */
 export function useAdminNavigation(): NavSection[] {
   const current = useLocation().pathname.split('/')[2];
-  const page = (view: string, label: string, icon: ReactNode, id = view): NavItem => ({
+  const page = (view: string, label: string, id = view): NavItem => ({
     label,
-    icon,
     isActive: current === view,
     render: <Link id={`km-nav-item-${id}`} to={`/settings/${view}`} />,
   });
@@ -49,40 +30,45 @@ export function useAdminNavigation(): NavSection[] {
 
   return [
     {
-      label: 'Interface',
       items: [
-        page('defaults', 'Defaults', <SlidersHorizontal />),
-        page('limits', 'Limits', <Gauge />),
-        page('customization', 'Customization', <Link2 />),
-        page('announcements', 'Announcements', <Megaphone />),
-      ],
-    },
-    {
-      label: 'Manage Resources',
-      items: [
-        page('seeds', 'Seed Configuration', <Sprout />, 'SeedConfiguration'),
-        page('datacenters', 'Datacenters', <Server />, 'dc'),
-        page('presets', 'Provider Presets', <KeyRound />),
-        page('applications', 'Applications', <AppWindow />),
-        page('backupdestinations', 'Backup Destinations', <ArchiveRestore />),
-        ...enterprise(page('quotas', 'Project Quotas', <PieChart />)),
-        page('opa', 'Open Policy Agent', <ScrollText />),
-        ...enterprise(page('kyvernopolicies', 'Kyverno Policies', <ShieldCheck />)),
-      ],
-    },
-    {
-      label: 'Monitoring',
-      items: [
-        page('rulegroups', 'Rule Groups', <Bell />),
-        ...enterprise(page('metering', 'Metering', <ChartColumn />)),
-      ],
-    },
-    {
-      label: 'Users',
-      items: [
-        page('accounts', 'Accounts', <Users />, 'users'),
-        page('administrators', 'Administrators', <ShieldUser />),
-        page('globalviewers', 'Global Viewers', <Eye />, 'global-viewers'),
+        {
+          ...group('Interface'),
+          icon: <SlidersHorizontal />,
+          items: [
+            page('defaults', 'Defaults'),
+            page('limits', 'Limits'),
+            page('customization', 'Customization'),
+            page('announcements', 'Announcements'),
+          ],
+        },
+        {
+          ...group('Manage Resources'),
+          icon: <Server />,
+          items: [
+            page('seeds', 'Seed Configuration', 'SeedConfiguration'),
+            page('datacenters', 'Datacenters', 'dc'),
+            page('presets', 'Provider Presets'),
+            page('applications', 'Applications'),
+            page('backupdestinations', 'Backup Destinations'),
+            ...enterprise(page('quotas', 'Project Quotas')),
+            page('opa', 'Open Policy Agent'),
+            ...enterprise(page('kyvernopolicies', 'Kyverno Policies')),
+          ],
+        },
+        {
+          ...group('Monitoring'),
+          icon: <ChartColumn />,
+          items: [page('rulegroups', 'Rule Groups'), ...enterprise(page('metering', 'Metering'))],
+        },
+        {
+          ...group('Users'),
+          icon: <Users />,
+          items: [
+            page('accounts', 'Accounts', 'users'),
+            page('administrators', 'Administrators'),
+            page('globalviewers', 'Global Viewers', 'global-viewers'),
+          ],
+        },
       ],
     },
   ];

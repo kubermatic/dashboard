@@ -38,6 +38,13 @@ const RELATED: Record<string, string> = {
 
 const EXTERNAL_LISTS = ['externalclusters', 'kubeoneclusters'];
 
+/** A group of pages that can be folded. */
+export const group = (label: string): NavItem => ({
+  label,
+  id: `km-side-nav-field-${label.replace(' ', '-')}`,
+  collapsible: true,
+});
+
 /** The sidebar entries of a project. */
 export function useProjectNavigation(projectId: string): NavSection[] {
   const {pathname} = useLocation();
@@ -69,7 +76,8 @@ export function useProjectNavigation(projectId: string): NavSection[] {
       items: [
         {...page('overview', 'Project Overview'), icon: <LayoutDashboard />},
         {
-          label: 'Resources',
+          ...group('Resources'),
+          defaultOpen: true,
           icon: <Server />,
           items: [
             page('clusters', 'Clusters'),
@@ -85,7 +93,7 @@ export function useProjectNavigation(projectId: string): NavSection[] {
         ...(settings.enableEtcdBackup
           ? [
               {
-                label: 'Backups',
+                ...group('Backups'),
                 icon: <ArchiveRestore />,
                 items: [
                   page('backups', 'Automatic Backups'),
@@ -98,7 +106,7 @@ export function useProjectNavigation(projectId: string): NavSection[] {
         ...(edition.isEnterprise && settings.enableClusterBackups
           ? [
               {
-                label: 'Cluster Backups',
+                ...group('Cluster Backups'),
                 icon: <ArchiveRestore />,
                 items: [
                   page('clusterbackups', 'Backups'),
@@ -113,7 +121,7 @@ export function useProjectNavigation(projectId: string): NavSection[] {
           ? [{...page('kyvernopolicies', 'Kyverno Policies', 'kyverno-policies'), icon: <ShieldCheck />}]
           : []),
         {
-          label: 'Access',
+          ...group('Access'),
           icon: <KeyRound />,
           items: [
             ...(featureGates?.disableUserSSHKey ? [] : [page('sshkeys', 'SSH Keys')]),
