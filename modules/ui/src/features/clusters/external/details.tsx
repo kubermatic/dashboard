@@ -35,9 +35,10 @@ import {ApiError} from '@/api/errors';
 import type {ExternalCluster, Node} from '@/api/generated';
 import {PageAction} from '@/components/action-button';
 import {EventList} from '@/components/event-list';
+import {ProviderLogo} from '@/components/logos';
 import {RelativeTime} from '@/components/relative-time';
 import {useProjectId} from '@/data/projects';
-import {getExternalProvider, providerName} from '@/lib/clusters';
+import {getExternalProvider} from '@/lib/clusters';
 import {NO_PERMISSION, usePermission} from '@/lib/permissions';
 import {openInNewTab} from '../details/kubeconfig';
 import {versionChoices} from '../details/summary';
@@ -338,7 +339,10 @@ function propertiesOf(cluster: ExternalCluster): Property[] {
         <CopyButton value={id} label="Copy cluster ID" />
       </span>,
     ],
-    ['Provider', providerName(provider === 'kubeOne' ? cloud?.kubeOne?.providerName : provider)],
+    [
+      'Provider',
+      <ProviderLogo key="provider" provider={provider === 'kubeOne' ? cloud?.kubeOne?.providerName : provider} />,
+    ],
     ...((provider && byProvider[provider]) ?? []),
     ['Labels', labels && <Labels values={labels} empty="No assigned labels" />],
     ['Imported', (provider === 'kubeOne' || isImported(cluster)) && time(creationTimestamp)],

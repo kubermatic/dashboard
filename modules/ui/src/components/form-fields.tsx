@@ -103,11 +103,18 @@ export function NumberField<T extends FieldValues>({min, max, integer, ...props}
 
 interface SelectFieldProps<T extends FieldValues> extends FormFieldProps<T> {
   options: readonly Option[];
+  /** What the list shows for an option. The field itself shows the label. */
+  renderOption?: (option: Option) => ReactNode;
   /** Offers an entry for "no value". */
   clearable?: boolean;
 }
 
-export function SelectField<T extends FieldValues>({options, clearable, ...props}: SelectFieldProps<T>): ReactNode {
+export function SelectField<T extends FieldValues>({
+  options,
+  clearable,
+  renderOption,
+  ...props
+}: SelectFieldProps<T>): ReactNode {
   const {field, frame} = useField(props);
   const items = clearable && field.value ? [{value: '', label: 'None'}, ...options] : options;
   return (
@@ -122,9 +129,9 @@ export function SelectField<T extends FieldValues>({options, clearable, ...props
           <SelectValue placeholder={props.placeholder ?? 'Select'} />
         </SelectTrigger>
         <SelectContent>
-          {items.map(({value, label}) => (
-            <SelectItem key={value} value={value}>
-              {label}
+          {items.map(option => (
+            <SelectItem key={option.value} value={option.value}>
+              {renderOption && option.value ? renderOption(option) : option.label}
             </SelectItem>
           ))}
         </SelectContent>

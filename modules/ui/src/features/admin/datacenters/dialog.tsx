@@ -29,6 +29,7 @@ import {
   YamlFormField,
 } from '@/components/form-fields';
 import {FormDialog} from '@/components/form-dialog';
+import {Flag, ProviderLogo} from '@/components/logos';
 import {fromYaml, toYaml, yamlText} from '@/components/yaml-field';
 import {DATACENTERS, useSeedNames} from '@/data/datacenters';
 import {deprecation, PROVIDER_KEYS, providerName} from '@/lib/clusters';
@@ -191,6 +192,7 @@ export function DatacenterDialog({datacenter, onClose}: {datacenter?: Datacenter
         required
         disabled={!!datacenter}
         options={toOptions(PROVIDER_KEYS, providerName)}
+        renderOption={({value}) => <ProviderLogo provider={value} />}
       />
       {notice && <Alert tone="warning">{notice}</Alert>}
       <SelectField
@@ -210,6 +212,12 @@ export function DatacenterDialog({datacenter, onClose}: {datacenter?: Datacenter
             <Field label="Country" required error={fieldState.error?.message}>
               <Combobox
                 options={COUNTRIES}
+                renderItem={({value, label}) => (
+                  <span className="flex items-center gap-2">
+                    <Flag country={value} />
+                    {label}
+                  </span>
+                )}
                 value={field.value || null}
                 onValueChange={value => field.onChange(value ?? '')}
               />

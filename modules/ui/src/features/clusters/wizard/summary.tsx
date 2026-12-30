@@ -24,9 +24,10 @@ import type {
   NetworkRanges,
   NodeDeployment,
 } from '@/api/generated';
+import {CniLogo, ProviderLogo} from '@/components/logos';
 import {useSeedSettings} from '@/data/datacenters';
 import {useAdminSettings} from '@/data/settings';
-import {providerName, type Provider} from '@/lib/clusters';
+import {type Provider} from '@/lib/clusters';
 import {isSystem} from '../applications/data';
 import {NodesSummary} from '../nodes/form';
 import {Labels, Properties, toProperties, visibleAnnotations, type Property} from '../nodes/properties';
@@ -68,7 +69,7 @@ export function ClusterSummary(props: ClusterSummaryProps): ReactNode {
         <Properties
           label="Provider"
           items={[
-            ['Provider', providerName(provider)],
+            ['Provider', <ProviderLogo key="provider" provider={provider} />],
             ['Datacenter', region ? `${region.location} (${region.country})` : cluster.spec?.cloud?.dc],
           ]}
         />
@@ -197,7 +198,7 @@ function networkOf({spec = {}}: Cluster, provider: Provider): Property[] {
   const isDualStack = network?.ipFamily === DUAL_STACK;
   const list = (ranges?: NetworkRanges): string | undefined => ranges?.cidrBlocks?.join(', ');
   return [
-    ['CNI Plugin', cniPlugin?.type],
+    ['CNI Plugin', cniPlugin && <CniLogo key="cni" cni={cniPlugin.type} />],
     ['CNI Plugin Version', cniPlugin?.version],
     ['IP Family', isDualStack && 'IPv4 and IPv6 (Dual Stack)'],
     ['Proxy Mode', network?.proxyMode],

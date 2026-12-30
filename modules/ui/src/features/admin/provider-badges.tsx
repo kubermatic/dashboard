@@ -12,14 +12,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import {Badge, Button, TooltipContent, TooltipRoot, TooltipTrigger} from '@kubermatic/ui-kit';
+import {Badge, Button, cn, TooltipContent, TooltipRoot, TooltipTrigger} from '@kubermatic/ui-kit';
 import type {ReactNode} from 'react';
+import {ProviderLogo} from '@/components/logos';
 import {providerName} from '@/lib/clusters';
 
 const SHOWN = 5;
 
 interface ProviderBadgesProps {
-  /** Disabled providers are crossed out. */
+  /** Disabled providers are pale, with a dashed border. */
   providers: {name: string; enabled: boolean}[];
   /** Opens the full list. Without it, only a tooltip shows the others. */
   onShowAll?: () => void;
@@ -31,8 +32,8 @@ export function ProviderBadges({providers, onShowAll}: ProviderBadgesProps): Rea
   return (
     <div className="flex flex-wrap items-center gap-1">
       {providers.slice(0, SHOWN).map(({name, enabled}) => (
-        <Badge key={name} variant={enabled ? 'secondary' : 'outline'} className={enabled ? undefined : 'line-through'}>
-          {providerName(name)}
+        <Badge key={name} variant={enabled ? 'secondary' : 'outline'} className={enabled ? undefined : 'border-dashed'}>
+          <ProviderLogo provider={name} className={cn('h-4 w-16 object-center', !enabled && 'opacity-50')} />
           {!enabled && <span className="sr-only"> (disabled)</span>}
         </Badge>
       ))}

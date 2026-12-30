@@ -246,6 +246,12 @@ it('installs the default applications and the autoscaler from the step for the n
   expect(created[0]!.body).toMatchObject({nodeDeployment: {spec: {maxReplicas: 5}}});
 });
 
+it('shows the logos of the providers', async () => {
+  openPage('/projects/p1/wizard', {settings: SETTINGS});
+  const hetzner = await screen.findByRole('button', {name: 'Hetzner'});
+  expect(within(hetzner).getByRole('img')).toHaveAttribute('src', '/assets/images/clouds/hetzner.svg');
+});
+
 it('says when there is no datacenter', async () => {
   answer({'/api/v1/dc': []});
   openPage('/projects/p1/wizard', {settings: SETTINGS});

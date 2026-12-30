@@ -18,6 +18,7 @@ import {useState, type ReactNode} from 'react';
 import {Link, useNavigate} from 'react-router';
 import type {ExternalCluster} from '@/api/generated';
 import {PageAction, RowAction} from '@/components/action-button';
+import {ProviderLogo} from '@/components/logos';
 import {RelativeTime} from '@/components/relative-time';
 import {useExternalClusters} from '@/data/clusters';
 import {useUserSettings} from '@/data/me';
@@ -57,7 +58,12 @@ export function KubeOneClustersPage(): ReactNode {
       accessorFn: cluster => cluster.status?.state,
       cell: ({row}) => <ExternalStatus cluster={row.original} />,
     },
-    {id: 'provider', header: 'Provider', accessorFn: ({cloud}) => providerName(cloud?.kubeOne?.providerName)},
+    {
+      id: 'provider',
+      header: 'Provider',
+      accessorFn: ({cloud}) => providerName(cloud?.kubeOne?.providerName),
+      cell: ({row}) => <ProviderLogo provider={row.original.cloud?.kubeOne?.providerName} />,
+    },
     {id: 'version', header: 'Version', accessorFn: ({spec}) => spec?.version},
     {
       accessorKey: 'creationTimestamp',

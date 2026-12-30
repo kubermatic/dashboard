@@ -19,6 +19,7 @@ import {deleteDc, type Datacenter} from '@/api/generated';
 import {PageAction, RowAction} from '@/components/action-button';
 import {DeleteDialog} from '@/components/delete-dialog';
 import {Filter, toOptions} from '@/components/form-fields';
+import {Flag, ProviderLogo} from '@/components/logos';
 import {DATACENTERS, useDatacenters, useSeedNames} from '@/data/datacenters';
 import {useUserSettings} from '@/data/me';
 import {PROVIDER_KEYS, providerName} from '@/lib/clusters';
@@ -46,8 +47,23 @@ export function DatacentersPage(): ReactNode {
   const columns: ColumnDef<Datacenter>[] = [
     {id: 'name', header: 'Datacenter', accessorFn: datacenter => datacenter.metadata?.name},
     {id: 'seed', header: 'Seed Cluster', accessorFn: datacenter => datacenter.spec?.seed},
-    {id: 'country', header: 'Country', accessorFn: datacenter => countryName(datacenter.spec?.country)},
-    {id: 'provider', header: 'Provider', accessorFn: datacenter => providerName(datacenter.spec?.provider)},
+    {
+      id: 'country',
+      header: 'Country',
+      accessorFn: datacenter => countryName(datacenter.spec?.country),
+      cell: ({row, getValue}) => (
+        <span className="flex items-center gap-2">
+          <Flag country={row.original.spec?.country} />
+          {getValue<string>()}
+        </span>
+      ),
+    },
+    {
+      id: 'provider',
+      header: 'Provider',
+      accessorFn: datacenter => providerName(datacenter.spec?.provider),
+      cell: ({row}) => <ProviderLogo provider={row.original.spec?.provider} />,
+    },
     {
       id: 'actions',
       header: '',

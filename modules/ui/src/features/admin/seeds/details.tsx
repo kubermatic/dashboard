@@ -30,6 +30,7 @@ import {
 import {ChevronDown, ChevronRight} from '@kubermatic/ui-kit/icons';
 import type {ReactNode} from 'react';
 import {Link, Navigate, useParams} from 'react-router';
+import {ProviderLogo} from '@/components/logos';
 import {RelativeTime} from '@/components/relative-time';
 import {useUserSettings} from '@/data/me';
 import {deprecation, providerName} from '@/lib/clusters';
@@ -73,7 +74,7 @@ const columns: ColumnDef<Row>[] = [
           >
             {open ? <ChevronDown /> : <ChevronRight />}
           </Button>
-          {name}
+          <ProviderLogo provider={row.original.id} />
         </span>
       );
     },

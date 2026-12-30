@@ -26,6 +26,7 @@ import {
 import {edition} from '@edition';
 import {useEffect, useRef, type ReactNode} from 'react';
 import type {GlobalSettings} from '@/api/generated';
+import {SystemName} from '@/components/logos';
 import {useAppConfig} from '@/config/config';
 import {useDatacenters} from '@/data/datacenters';
 import {useFeatureGates} from '@/data/projects';
@@ -411,7 +412,7 @@ function Resources({settings, patch}: PartProps): ReactNode {
           {OPERATING_SYSTEMS.map(([id, label]) => (
             // The last one cannot be turned off.
             <ToggleGroupItem key={id} value={id} disabled={allowed.length === 1 && allowed[0] === id}>
-              {label}
+              <SystemName system={id}>{label}</SystemName>
             </ToggleGroupItem>
           ))}
         </ToggleGroup>

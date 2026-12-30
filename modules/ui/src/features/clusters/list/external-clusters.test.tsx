@@ -165,7 +165,7 @@ it('lists KubeOne clusters on their own page', async () => {
   const user = userEvent.setup();
   const router = openPage('/projects/p1/kubeoneclusters');
   const row = await screen.findByRole('row', {name: /metal/});
-  expect(row).toHaveTextContent('Hetzner');
+  expect(within(row).getByRole('img', {name: 'Hetzner'})).toBeInTheDocument();
   expect(row).toHaveTextContent('1.33.1');
   expect(screen.queryByText('shop')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', {name: 'Import KubeOne Cluster'}));

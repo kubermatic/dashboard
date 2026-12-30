@@ -30,6 +30,7 @@ import {useEffect, useId, useState, type ReactNode} from 'react';
 import {useFormContext, useWatch} from 'react-hook-form';
 import {useAppConfig} from '@/config/config';
 import {CheckField, NumberField, SelectField, TagsField, TextField, toOptions} from '@/components/form-fields';
+import {CniLogo} from '@/components/logos';
 import {YamlField, fromYaml, toYaml, yamlText} from '@/components/yaml-field';
 import {docsUrl} from '@/lib/docs';
 import type {Provider} from '@/lib/clusters';
@@ -112,7 +113,7 @@ export function CniFields({provider, rules}: {provider?: Provider; rules: SpecRu
         >
           {CNIS.filter(([value]) => value !== 'cilium' || provider !== 'edge').map(([value, label]) => (
             <RadioGroupItem key={value} value={value}>
-              {label}
+              {value === 'none' ? label : <CniLogo cni={value} />}
             </RadioGroupItem>
           ))}
         </RadioGroup>

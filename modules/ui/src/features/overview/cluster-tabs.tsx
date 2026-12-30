@@ -33,6 +33,7 @@ import type {UseQueryResult} from '@tanstack/react-query';
 import type {ReactNode} from 'react';
 import {Link} from 'react-router';
 import type {ExternalCluster, ProjectClusterList} from '@/api/generated';
+import {ProviderLogo} from '@/components/logos';
 import {useClusterStates, type ClusterState} from '@/data/clusters';
 import {useAdminSettings} from '@/data/settings';
 import {
@@ -40,7 +41,6 @@ import {
   clusterStatus,
   externalClusterStatus,
   getExternalProvider,
-  providerName,
   type Status,
 } from '@/lib/clusters';
 
@@ -72,7 +72,11 @@ export function ClusterTabs({projectId, clusters, external}: ClusterTabsProps): 
       status: externalClusterStatus(cluster),
       detail: cluster.status?.statusMessage,
       link: canOpenExternalCluster(cluster) ? `${base}/clusters/${page}/${cluster.id}` : undefined,
-      last: providerName(isKubeOne(cluster) ? cluster.cloud?.kubeOne?.providerName : getExternalProvider(cluster)),
+      last: (
+        <ProviderLogo
+          provider={isKubeOne(cluster) ? cluster.cloud?.kubeOne?.providerName : getExternalProvider(cluster)}
+        />
+      ),
     });
 
   return (

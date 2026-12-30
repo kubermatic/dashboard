@@ -34,9 +34,9 @@ import {PageAction, RowAction} from '@/components/action-button';
 import {DeleteDialog} from '@/components/delete-dialog';
 import {FormDialog} from '@/components/form-dialog';
 import {Filter, SelectField, TextField, YamlFormField, type Option} from '@/components/form-fields';
+import {ProviderLogo} from '@/components/logos';
 import {fromYaml, toYaml, yamlText} from '@/components/yaml-field';
 import {useUserSettings} from '@/data/me';
-import {providerName} from '@/lib/clusters';
 import {replacePatch} from '@/lib/merge-patch';
 import {notify} from '@/lib/notify';
 import {displayName, required} from '@/lib/validation';
@@ -192,7 +192,7 @@ function AppliesTo({spec}: {spec?: ConstraintSpec}): ReactNode {
     <div className="flex flex-wrap items-center gap-1">
       {providers.slice(0, showAll ? undefined : SHOWN_PROVIDERS).map(provider => (
         <Badge key={provider} variant="secondary">
-          {providerName(provider)}
+          <ProviderLogo provider={provider} className="h-4 w-16 object-center" />
         </Badge>
       ))}
       {providers.length > SHOWN_PROVIDERS && (

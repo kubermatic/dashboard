@@ -27,6 +27,7 @@ import {useQuery} from '@tanstack/react-query';
 import type {ReactNode} from 'react';
 import {Link} from 'react-router';
 import {getPresetLinkages, type Preset} from '@/api/generated';
+import {ProviderLogo} from '@/components/logos';
 import {providerName} from '@/lib/clusters';
 
 interface ProvidersDialogProps {
@@ -53,7 +54,7 @@ export function ProvidersDialog({preset, busy, onChange, onClose}: ProvidersDial
             {(preset.providers ?? []).map(({name = '', enabled}) => (
               <li key={name}>
                 <label className="flex items-center justify-between py-2 text-sm">
-                  {providerName(name)}
+                  <ProviderLogo provider={name} />
                   <Switch checked={!!enabled} disabled={busy} onCheckedChange={next => onChange(name, next)} />
                 </label>
               </li>
@@ -71,7 +72,7 @@ interface Usage {
   name?: string;
   url: string;
   project?: string;
-  provider: string;
+  provider?: string;
 }
 
 const columns: ColumnDef<Usage>[] = [
@@ -86,7 +87,12 @@ const columns: ColumnDef<Usage>[] = [
     ),
   },
   {accessorKey: 'project', header: 'Project'},
-  {accessorKey: 'provider', header: 'Provider'},
+  {
+    id: 'provider',
+    header: 'Provider',
+    accessorFn: usage => providerName(usage.provider),
+    cell: ({row}) => <ProviderLogo provider={row.original.provider} />,
+  },
 ];
 
 export function LinkagesDialog({name, onClose}: {name: string; onClose: () => void}): ReactNode {
@@ -101,7 +107,7 @@ export function LinkagesDialog({name, onClose}: {name: string; onClose: () => vo
           name: cluster.clusterName,
           url: `/projects/${cluster.projectId}/clusters/${cluster.clusterId}`,
           project: cluster.projectName,
-          provider: providerName(cluster.provider),
+          provider: cluster.provider,
         })),
         ...(data?.clusterTemplates ?? []).map(template => ({
           id: `template/${template.templateId}`,
@@ -109,7 +115,7 @@ export function LinkagesDialog({name, onClose}: {name: string; onClose: () => vo
           name: template.templateName,
           url: `/projects/${template.projectId}/clustertemplates`,
           project: template.projectName,
-          provider: providerName(template.provider),
+          provider: template.provider,
         })),
       ];
     },

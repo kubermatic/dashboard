@@ -57,7 +57,8 @@ it('shows the clusters with their state and warnings', async () => {
   server.use(signedInAs({...ME, isAdmin: true}));
   openPage('/projects/p1/clusters', {config: {end_of_life: {'1.30.99': '2020-01-01'}}});
   const live = await row('live');
-  await waitFor(() => expect(live).toHaveTextContent('liveRunningAWSv1.30.2DE (Frankfurt)2 / 3 (updating)'));
+  await waitFor(() => expect(live).toHaveTextContent('liveRunningv1.30.2DE (Frankfurt)2 / 3 (updating)'));
+  expect(within(live).getByRole('img', {name: 'AWS'})).toHaveAttribute('src', '/assets/images/clouds/aws.svg');
   expect(within(live).getByRole('img', {name: 'End of Life'})).toBeInTheDocument();
   expect(within(await row('old')).getByRole('img', {name: 'Deprecated'})).toBeInTheDocument();
   expect(screen.getByRole('link', {name: 'Check Seed Configuration'})).toHaveAttribute('href', '/settings/seeds');

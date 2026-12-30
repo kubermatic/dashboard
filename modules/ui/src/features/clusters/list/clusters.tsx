@@ -30,6 +30,7 @@ import {Link, useNavigate} from 'react-router';
 import type {Cluster} from '@/api/generated';
 import {POLL} from '@/api/query';
 import {PageAction, RowAction} from '@/components/action-button';
+import {ProviderLogo} from '@/components/logos';
 import {RelativeTime} from '@/components/relative-time';
 import {useAppConfig} from '@/config/config';
 import {useRestores} from '@/data/backups';
@@ -115,9 +116,12 @@ export function ClustersPage(): ReactNode {
       id: 'provider',
       header: 'Provider',
       accessorFn: cluster => providerName(getProvider(cluster)),
-      cell: ({row, getValue}) => (
-        <WithNotice text={getValue<string>()} notice={deprecation(getProvider(row.original))} label="Deprecated" />
-      ),
+      cell: ({row}) => {
+        const provider = getProvider(row.original);
+        return (
+          <WithNotice text={<ProviderLogo provider={provider} />} notice={deprecation(provider)} label="Deprecated" />
+        );
+      },
     },
     {
       id: 'version',
@@ -235,7 +239,7 @@ function useRestoring(projectId: string): (cluster: Cluster) => boolean {
     !!data?.some(({spec, status}) => spec?.clusterId === id && /^(Started|StsRebuilding)$/.test(status?.phase ?? ''));
 }
 
-function WithNotice(props: {text: string; notice?: string; label: string; severe?: boolean}): ReactNode {
+function WithNotice(props: {text: ReactNode; notice?: string; label: string; severe?: boolean}): ReactNode {
   const {text, notice, label, severe} = props;
   return (
     <span className="flex items-center gap-2">

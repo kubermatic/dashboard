@@ -20,9 +20,10 @@ import {ApiError} from '@/api/errors';
 import type {ExternalCluster, ExternalClusterMachineDeployment, Node} from '@/api/generated';
 import {PageAction} from '@/components/action-button';
 import {EventList} from '@/components/event-list';
+import {ProviderLogo} from '@/components/logos';
 import {RelativeTime} from '@/components/relative-time';
 import {useProjectId} from '@/data/projects';
-import {getExternalProvider, providerName} from '@/lib/clusters';
+import {getExternalProvider} from '@/lib/clusters';
 import {usePermission} from '@/lib/permissions';
 import {NodeList} from '../nodes/node-list';
 import {Labels, Properties, type Property} from '../nodes/properties';
@@ -147,7 +148,13 @@ function propertiesOf(cluster: ExternalCluster, deployment: ExternalClusterMachi
     ],
     ['Cluster ID', cluster.id],
     ['Control Plane Version', cluster.spec?.version],
-    ['Provider', providerName(provider === 'kubeOne' ? cluster.cloud?.kubeOne?.providerName : provider)],
+    [
+      'Provider',
+      <ProviderLogo
+        key="provider"
+        provider={provider === 'kubeOne' ? cluster.cloud?.kubeOne?.providerName : provider}
+      />,
+    ],
     ['kubelet Version', kubeletOf(deployment)],
     [
       'Replicas (running / desired)',

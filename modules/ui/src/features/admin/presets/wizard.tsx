@@ -38,6 +38,8 @@ import {Controller, useForm, useWatch, type Control} from 'react-hook-form';
 import {z} from 'zod';
 import {createPreset, updatePreset, type Preset, type PresetBody} from '@/api/generated';
 import {CheckField, NumberField, SelectField, TagsField, TextField} from '@/components/form-fields';
+import {ProviderLogo} from '@/components/logos';
+import {ProviderPicker} from '@/components/provider-picker';
 import {useDatacenters} from '@/data/datacenters';
 import {useProjects} from '@/data/projects';
 import {deprecation, providerName} from '@/lib/clusters';
@@ -206,22 +208,12 @@ export function PresetWizard({mode, preset, onClose}: WizardProps): ReactNode {
             <Stepper steps={steps} value={current} />
             {current === 'preset' && <PresetStep control={control} />}
             {current === 'provider' && (
-              <div className="grid gap-2 sm:grid-cols-3">
-                {providers.map(name => (
-                  <Button
-                    key={name}
-                    type="button"
-                    variant={name === provider ? 'default' : 'outline'}
-                    aria-pressed={name === provider}
-                    onClick={() => chooseProvider(name)}
-                  >
-                    {/* The Cypress tests click two levels above the ID. */}
-                    <span>
-                      <span id={`km-settings-preset-dialog-provider-${name}`}>{providerName(name)}</span>
-                    </span>
-                  </Button>
-                ))}
-              </div>
+              <ProviderPicker
+                providers={providers}
+                value={provider}
+                idOf={name => `km-settings-preset-dialog-provider-${name}`}
+                onChange={chooseProvider}
+              />
             )}
             {current === 'settings' && <SettingsStep control={control} isNew={mode === 'create'} />}
           </DialogBody>
@@ -337,7 +329,9 @@ function SettingsStep({control, isNew}: {control: Control<Values>; isNew: boolea
           {hide && <DescriptionItem term="Hide upon creation">Yes</DescriptionItem>}
         </DescriptionList>
       )}
-      <h3 className="text-sm font-medium">{providerName(provider)}</h3>
+      <h3>
+        <ProviderLogo provider={provider} className="h-7 w-28" />
+      </h3>
       {notice && <Alert tone="warning">{notice}</Alert>}
       {kinds && (
         <Controller

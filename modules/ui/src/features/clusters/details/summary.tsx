@@ -25,11 +25,12 @@ import {
 } from '@kubermatic/ui-kit';
 import {useState, type ReactNode} from 'react';
 import type {Cluster, ClusterHealth, MasterVersion} from '@/api/generated';
+import {CniLogo, ProviderLogo} from '@/components/logos';
 import {RelativeTime} from '@/components/relative-time';
 import {useAppConfig} from '@/config/config';
 import {useDatacenter} from '@/data/datacenters';
 import {useFeatureGates} from '@/data/projects';
-import {getProvider, providerName} from '@/lib/clusters';
+import {getProvider} from '@/lib/clusters';
 import {compareVersions, endOfLife} from '@/lib/versions';
 import {
   useClusterMetrics,
@@ -84,7 +85,9 @@ export function Summary({projectId, cluster, health, running, canEdit}: SummaryP
           <DescriptionItem term="Created">
             <RelativeTime value={cluster.creationTimestamp} />
           </DescriptionItem>
-          <DescriptionItem term="Provider">{providerName(provider)}</DescriptionItem>
+          <DescriptionItem term="Provider">
+            <ProviderLogo provider={provider} />
+          </DescriptionItem>
           {provider !== 'bringyourown' && (
             <DescriptionItem term="Region">
               {datacenter ? `${datacenter.country} (${datacenter.location})` : '–'}
@@ -243,7 +246,7 @@ function Versions(props: {projectId: string; cluster: Cluster; health?: ClusterH
       {hasCni && (
         <DescriptionItem term="CNI Plugin">
           <span className="flex flex-wrap items-center gap-2">
-            {spec.cniPlugin?.type} {cni}
+            <CniLogo cni={spec.cniPlugin?.type} /> {cni}
             {mayChange && cniVersions.length > 0 && (
               <Button variant="outline" size="sm" onClick={() => setDialog('cni')}>
                 Change CNI Version

@@ -18,6 +18,7 @@ import {useState, type ReactNode} from 'react';
 import {Link, useNavigate} from 'react-router';
 import type {ExternalCluster} from '@/api/generated';
 import {PageAction, RowAction} from '@/components/action-button';
+import {ProviderLogo} from '@/components/logos';
 import {RelativeTime} from '@/components/relative-time';
 import {useExternalClusters} from '@/data/clusters';
 import {useUserSettings} from '@/data/me';
@@ -59,7 +60,12 @@ export function ExternalClustersPage(): ReactNode {
       accessorFn: cluster => cluster.status?.state,
       cell: ({row}) => <ExternalStatus cluster={row.original} />,
     },
-    {id: 'provider', header: 'Provider', accessorFn: cluster => providerName(getExternalProvider(cluster))},
+    {
+      id: 'provider',
+      header: 'Provider',
+      accessorFn: cluster => providerName(getExternalProvider(cluster)),
+      cell: ({row}) => <ProviderLogo provider={getExternalProvider(row.original)} />,
+    },
     {id: 'region', header: 'Region', accessorFn: region},
     {
       id: 'labels',

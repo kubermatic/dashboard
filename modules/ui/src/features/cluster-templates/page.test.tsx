@@ -50,6 +50,9 @@ beforeEach(() => {
       HttpResponse.json([{metadata: {name: 'fra'}, spec: {country: 'DE', location: 'Frankfurt', seed: 's'}}]),
     ),
     http.get('*/api/v2/projects/p1/clustertemplates', () => HttpResponse.json(templates)),
+    http.get('*/api/v2/projects/p1/clustertemplates/:id', ({params}) =>
+      HttpResponse.json(templates.find(({id}) => id === params.id)),
+    ),
     http.delete('*/api/v2/projects/p1/clustertemplates/:id', ({params}) => {
       templates = templates.filter(({id}) => id !== params.id);
       return HttpResponse.json({});
@@ -71,7 +74,8 @@ const CREATE = 'Create Cluster from Template';
 
 it('shows the provider and the region', async () => {
   openPage('/projects/p1/clustertemplates');
-  expect(await row('shared')).toHaveTextContent('globalAWS');
+  expect(await row('shared')).toHaveTextContent('global');
+  expect(within(await row('shared')).getByRole('img', {name: 'AWS'})).toBeInTheDocument();
   await waitFor(async () => expect(await row('shared')).toHaveTextContent('DE (Frankfurt)'));
   expect(within(await row('web')).getByRole('img', {name: 'Deprecated'})).toBeInTheDocument();
 });
@@ -109,7 +113,10 @@ it('opens the wizard to create or edit a template', async () => {
       state: {mode: 'edit-cluster-template'},
     }),
   );
+  // The address changes before the page does.
+  await waitFor(() => expect(screen.queryByRole('heading', {name: 'Cluster Templates'})).not.toBeInTheDocument());
   await create.navigate(-1);
+  await waitFor(() => expect(screen.getByRole('button', {name: 'Create Cluster Template'})).toBeEnabled());
   await userEvent.click(await screen.findByRole('button', {name: 'Create Cluster Template'}));
   await waitFor(() =>
     expect(create.state.location).toMatchObject({
@@ -130,7 +137,7 @@ it('creates clusters from a template', async () => {
 
   await user.click(within(dialog).getByRole('button', {name: 'Show cluster template details'}));
   expect(await within(dialog).findByRole('heading', {name: 'Initial Nodes'})).toBeInTheDocument();
-  expect(dialog).toHaveTextContent('ProviderAnexia');
+  expect(within(dialog).getByRole('img', {name: 'Anexia'})).toBeInTheDocument();
   expect(dialog).toHaveTextContent('Presetaws-preset');
   expect(dialog).toHaveTextContent('Replicas3');
   expect(dialog).toHaveTextContent('No application selected.');

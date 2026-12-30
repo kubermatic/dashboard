@@ -23,6 +23,7 @@ import {
   type ResourceLabelMap,
 } from '@/api/generated';
 import {FormDialog} from '@/components/form-dialog';
+import {SystemName} from '@/components/logos';
 import {useAdminSettings} from '@/data/settings';
 import {labelErrors, toLabels, toPairs} from '@/lib/labels';
 import {notify} from '@/lib/notify';
@@ -115,7 +116,7 @@ export function ProjectDialog({project, onClose}: {project?: Project; onClose: (
           >
             {offered.map(([id, label]) => (
               <ToggleGroupItem key={id} value={id}>
-                {label}
+                <SystemName system={id}>{label}</SystemName>
               </ToggleGroupItem>
             ))}
           </ToggleGroup>

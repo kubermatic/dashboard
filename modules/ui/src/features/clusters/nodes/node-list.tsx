@@ -31,6 +31,7 @@ import {useState, type ReactNode} from 'react';
 import {deleteMachineDeploymentNode, type Cluster, type Node, type NodeMetric} from '@/api/generated';
 import {RowAction} from '@/components/action-button';
 import {DeleteDialog} from '@/components/delete-dialog';
+import {SystemName} from '@/components/logos';
 import {RelativeTime} from '@/components/relative-time';
 import {useUserSettings} from '@/data/me';
 import type {Provider} from '@/lib/clusters';
@@ -221,7 +222,16 @@ function NodeDetails({node, metrics}: {node: Node; metrics?: NodeMetric}): React
     ['Kernel Version', nodeInfo?.kernelVersion],
     ['Container Runtime Version', nodeInfo?.containerRuntimeVersion],
     ['Node Capacity', capacity?.cpu && capacity.memory && `${capacity.cpu} CPU, ${formatMemory(capacity.memory)}`],
-    ['Operating System', os ? OPERATING_SYSTEMS[os] : nodeInfo?.operatingSystem],
+    [
+      'Operating System',
+      os ? (
+        <SystemName key="os" system={os}>
+          {OPERATING_SYSTEMS[os]}
+        </SystemName>
+      ) : (
+        nodeInfo?.operatingSystem
+      ),
+    ],
     ['Architecture', nodeInfo?.architecture],
     ['SSH Key Username', spec?.sshUserName],
     ...toProperties(lines),

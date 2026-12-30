@@ -11,11 +11,13 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-import {Alert, Button, Section, ToggleGroup, ToggleGroupItem} from '@kubermatic/ui-kit';
+import {Alert, Button, Section} from '@kubermatic/ui-kit';
 import {useState, type ReactNode} from 'react';
 import type {Datacenter} from '@/api/generated';
+import {Flag} from '@/components/logos';
+import {ProviderPicker} from '@/components/provider-picker';
 import {useDatacenters} from '@/data/datacenters';
-import {PROVIDER_KEYS, deprecation, providerName, type Provider} from '@/lib/clusters';
+import {PROVIDER_KEYS, deprecation, type Provider} from '@/lib/clusters';
 import {StepFooter} from './step-footer';
 
 export interface Place {
@@ -48,22 +50,11 @@ export function ProviderStep({place, onChange, onNext, cancelTo}: ProviderStepPr
             You need to deploy a seed cluster before you can create user clusters.
           </Alert>
         )}
-        <ToggleGroup
-          aria-label="Provider"
-          className="h-auto w-full flex-wrap justify-start"
-          value={place ? [place.provider] : []}
-          onValueChange={([provider]) => {
-            if (provider) {
-              onChange({provider: provider as Provider, datacenter: ''});
-            }
-          }}
-        >
-          {providers.map(provider => (
-            <ToggleGroupItem key={provider} value={provider} className={`km-provider-logo-${provider}`}>
-              {providerName(provider)}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <ProviderPicker
+          providers={providers}
+          value={place?.provider}
+          onChange={provider => onChange({provider, datacenter: ''})}
+        />
         {notice && <Alert tone="warning">{notice}</Alert>}
       </Section>
       {offered.length > 0 && place && (
@@ -81,6 +72,7 @@ export function ProviderStep({place, onChange, onNext, cancelTo}: ProviderStepPr
                   className="h-auto min-w-0 justify-start py-2 text-left whitespace-normal"
                   onClick={() => onChange({...place, datacenter: name})}
                 >
+                  <Flag country={spec?.country} />
                   <span className="location flex min-w-0 flex-col">
                     <span>
                       {location} ({spec?.country})

@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import {Alert, Button, CodeBlock, DescriptionItem, DescriptionList} from '@kubermatic/ui-kit';
+import {Alert, CodeBlock, DescriptionItem, DescriptionList} from '@kubermatic/ui-kit';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {useMutation, useQueryClient} from '@tanstack/react-query';
 import {useState, type ReactNode} from 'react';
@@ -20,8 +20,9 @@ import {FormProvider, useForm, useFormContext, useWatch} from 'react-hook-form';
 import {useNavigate} from 'react-router';
 import {createExternalCluster, type ExternalCluster} from '@/api/generated';
 import {TextField, YamlFormField} from '@/components/form-fields';
+import {ProviderLogo} from '@/components/logos';
 import {useProjectId} from '@/data/projects';
-import {providerName} from '@/lib/clusters';
+import {ProviderPicker} from '@/components/provider-picker';
 import {notify} from '@/lib/notify';
 import {PresetField} from '../external/credentials';
 import {externalClustersKey} from '../external/data';
@@ -111,19 +112,11 @@ export function KubeOneWizardPage(): ReactNode {
         onNext={() => void next()}
       >
         {current === 'provider' && (
-          <div className="grid gap-2 sm:grid-cols-3">
-            {(Object.keys(KUBEONE_PROVIDERS) as KubeOneProviderName[]).map(name => (
-              <Button
-                key={name}
-                type="button"
-                variant={name === provider ? 'default' : 'outline'}
-                aria-pressed={name === provider}
-                onClick={() => choose(name)}
-              >
-                {providerName(name)}
-              </Button>
-            ))}
-          </div>
+          <ProviderPicker
+            providers={Object.keys(KUBEONE_PROVIDERS) as KubeOneProviderName[]}
+            value={provider}
+            onChange={choose}
+          />
         )}
         {current === 'cluster' && <ClusterStep />}
         {current === 'credentials' && provider && <CredentialsStep provider={provider} />}
@@ -202,7 +195,9 @@ function Summary({values, provider}: {values: KubeOneValues; provider: KubeOnePr
   return (
     <>
       <DescriptionList>
-        <DescriptionItem term="Provider">{providerName(provider)}</DescriptionItem>
+        <DescriptionItem term="Provider">
+          <ProviderLogo provider={provider} />
+        </DescriptionItem>
         {preset ? (
           <DescriptionItem term="Preset">{preset}</DescriptionItem>
         ) : (

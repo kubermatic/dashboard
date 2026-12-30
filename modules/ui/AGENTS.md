@@ -30,6 +30,7 @@ KUBERMATIC_EDITION=ce npm run build
 ## Rules
 
 - Use kit components and theme tokens (`text-muted-foreground`), no own colours. Icons come from `@kubermatic/ui-kit/icons`.
+- Logos of providers, operating systems and network plugins, and flags, come from `src/components/logos.tsx`.
 - Lists use `ListPage`, with `pageSize` from `useUserSettings().itemsPerPage`. Details use `Page`, `PageHeader`, `Section`.
 - Reads use `useQuery` with `throwOnError: true` and an interval from `POLL`. Hooks shared by features live in `src/data`.
 - Writes use `useMutation`: on success `notify.success`, invalidate the affected queries, close the dialog. Errors are

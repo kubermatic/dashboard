@@ -33,11 +33,12 @@ import {getMachineDeploymentJoinScript, type Cluster, type NodeDeployment} from 
 import {ApiError} from '@/api/errors';
 import {PageAction} from '@/components/action-button';
 import {EventList} from '@/components/event-list';
+import {ProviderLogo, SystemName} from '@/components/logos';
 import {RelativeTime} from '@/components/relative-time';
 import {useCluster} from '@/data/clusters';
 import {useProjectId} from '@/data/projects';
 import {useAdminSettings} from '@/data/settings';
-import {getProvider, providerName} from '@/lib/clusters';
+import {getProvider} from '@/lib/clusters';
 import {notify} from '@/lib/notify';
 import {usePermission} from '@/lib/permissions';
 import {PROVIDER_FORMS} from '../providers';
@@ -173,8 +174,15 @@ function DeploymentProperties({cluster, deployment}: Pick<DetailsProps, 'cluster
     ['Min Replicas', spec?.minReplicas],
     ['Max Replicas', spec?.maxReplicas || undefined],
     ['Paused', spec?.paused ? 'Yes' : 'No'],
-    ['Provider', providerName(provider)],
-    ['Operating System', os && OPERATING_SYSTEMS[os]],
+    ['Provider', <ProviderLogo key="provider" provider={provider} />],
+    [
+      'Operating System',
+      os && (
+        <SystemName key="os" system={os}>
+          {OPERATING_SYSTEMS[os]}
+        </SystemName>
+      ),
+    ],
     ['Operating System Profile', profileOf(deployment)],
     [
       os === 'flatcar' ? 'Disable auto-update' : 'Upgrade system on first boot',

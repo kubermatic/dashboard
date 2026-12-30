@@ -12,15 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import {Button, DescriptionItem, DescriptionList} from '@kubermatic/ui-kit';
+import {DescriptionItem, DescriptionList} from '@kubermatic/ui-kit';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {useMutation, useQueryClient} from '@tanstack/react-query';
 import {useState, type ReactNode} from 'react';
 import {FormProvider, useForm, useWatch} from 'react-hook-form';
 import {useNavigate} from 'react-router';
 import {createExternalCluster, type Body} from '@/api/generated';
+import {ProviderLogo} from '@/components/logos';
 import {useProjectId} from '@/data/projects';
-import {providerName} from '@/lib/clusters';
+import {ProviderPicker} from '@/components/provider-picker';
 import {notify} from '@/lib/notify';
 import {CredentialsFields, useCredentials} from './credentials';
 import {externalClustersKey} from './data';
@@ -121,21 +122,7 @@ export function ExternalClusterWizardPage(): ReactNode {
         onBack={() => setStep(step - 1)}
         onNext={() => void next()}
       >
-        {current === 'provider' && (
-          <div className="grid gap-2 sm:grid-cols-3">
-            {CLOUDS.map(name => (
-              <Button
-                key={name}
-                type="button"
-                variant={name === provider ? 'default' : 'outline'}
-                aria-pressed={name === provider}
-                onClick={() => choose(name)}
-              >
-                {providerName(name)}
-              </Button>
-            ))}
-          </div>
-        )}
+        {current === 'provider' && <ProviderPicker providers={CLOUDS} value={provider} onChange={choose} />}
         {current === 'settings' && provider && <CredentialsFields provider={provider} check={check} />}
         {current === 'external-cluster-details' && check.headers && <Details headers={check.headers} />}
         {current === 'summary' && provider && (
@@ -187,7 +174,9 @@ function Summary({provider, preset, body}: {provider: CloudName; preset: string;
   return (
     <DescriptionList>
       <DescriptionItem term="Name">{body.name}</DescriptionItem>
-      <DescriptionItem term="Provider">{providerName(provider)}</DescriptionItem>
+      <DescriptionItem term="Provider">
+        <ProviderLogo provider={provider} />
+      </DescriptionItem>
       <DescriptionItem term="Preset">{preset || 'No preset selected'}</DescriptionItem>
       {rows[provider]
         .filter(([, value]) => value !== undefined && value !== '')

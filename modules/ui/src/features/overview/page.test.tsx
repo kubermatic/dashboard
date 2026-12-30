@@ -70,10 +70,13 @@ it('separates external and KubeOne clusters', async () => {
   openPage('/projects/p1/overview');
   expect(await screen.findByRole('link', {name: '1 External Clusters'})).toBeInTheDocument();
   await userEvent.click(screen.getByRole('tab', {name: 'External Clusters'}));
-  expect((await screen.findByRole('cell', {name: 'broken'})).closest('tr')).toHaveTextContent('Custom');
+  expect(
+    within((await screen.findByRole('cell', {name: 'broken'})).closest('tr')!).getByRole('img', {name: 'Custom'}),
+  ).toBeInTheDocument();
   expect(screen.queryByRole('link', {name: 'broken'})).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('tab', {name: 'KubeOne Clusters'}));
-  expect(await row('one')).toHaveTextContent('RunningGoogle Cloud');
+  expect(await row('one')).toHaveTextContent('Running');
+  expect(within(await row('one')).getByRole('img', {name: 'Google Cloud'})).toBeInTheDocument();
 });
 
 it('shows labels, members and the distribution of the clusters', async () => {

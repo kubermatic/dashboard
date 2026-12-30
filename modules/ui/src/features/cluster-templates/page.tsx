@@ -19,6 +19,7 @@ import {useLocation, useNavigate} from 'react-router';
 import {deleteClusterTemplate, type ClusterTemplate} from '@/api/generated';
 import {PageAction, RowAction} from '@/components/action-button';
 import {DeleteDialog} from '@/components/delete-dialog';
+import {ProviderLogo} from '@/components/logos';
 import {RelativeTime} from '@/components/relative-time';
 import {clusterTemplatesKey, useClusterTemplates} from '@/data/cluster-templates';
 import {useDatacenters} from '@/data/datacenters';
@@ -67,9 +68,9 @@ export function ClusterTemplatesPage(): ReactNode {
       id: 'provider',
       header: 'Provider',
       accessorFn: ({cluster}) => providerName(getProvider(cluster ?? {})),
-      cell: ({row: {original: template}, getValue}) => (
+      cell: ({row: {original: template}}) => (
         <span className="flex items-center gap-2">
-          {getValue<string>()}
+          <ProviderLogo provider={getProvider(template.cluster ?? {})} />
           {getProvider(template.cluster ?? {}) === 'anexia' && (
             <Tooltip content={ANEXIA_DEPRECATED}>
               <TriangleAlert role="img" aria-label="Deprecated" className="size-4 text-warning" />

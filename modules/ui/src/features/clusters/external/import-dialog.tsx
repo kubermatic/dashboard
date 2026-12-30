@@ -27,9 +27,9 @@ import {
 } from '@/api/generated';
 import {FormDialog} from '@/components/form-dialog';
 import {TextField, YamlFormField} from '@/components/form-fields';
+import {ProviderPicker} from '@/components/provider-picker';
 import {requiredYaml} from '@/components/yaml-field';
 import {encodeBase64} from '@/lib/base64';
-import {providerName} from '@/lib/clusters';
 import {notify} from '@/lib/notify';
 import {required} from '@/lib/validation';
 import {LookupField} from '../providers/lookup-field';
@@ -119,19 +119,6 @@ export function ImportDialog({projectId, onClose}: {projectId: string; onClose: 
     },
   });
 
-  const providerButton = (value: Exclude<Values['provider'], ''>, label: string, id?: string): ReactNode => (
-    <Button
-      key={value}
-      id={id}
-      type="button"
-      variant={value === provider ? 'default' : 'outline'}
-      aria-pressed={value === provider}
-      onClick={() => value !== provider && form.reset({...NEW, provider: value})}
-    >
-      {label}
-    </Button>
-  );
-
   return (
     <FormProvider {...form}>
       <FormDialog
@@ -143,13 +130,26 @@ export function ImportDialog({projectId, onClose}: {projectId: string; onClose: 
         onSubmit={form.handleSubmit(values => add.mutate(values))}
         onClose={onClose}
       >
-        <div role="group" aria-label="Import from" className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
           <h3 className="text-sm font-medium">Import</h3>
-          <div className="grid grid-cols-3 gap-2">{CLOUDS.map(name => providerButton(name, providerName(name)))}</div>
+          <ProviderPicker
+            label="Import from"
+            providers={CLOUDS}
+            value={provider}
+            onChange={name => form.reset({...NEW, provider: name})}
+          />
         </div>
         <div role="group" aria-label="Connect" className="flex flex-col gap-2">
           <h3 className="text-sm font-medium">Connect</h3>
-          {providerButton('custom', 'Any provider', 'external-cluster-any-provider-btn')}
+          <Button
+            id="external-cluster-any-provider-btn"
+            type="button"
+            variant={provider === 'custom' ? 'default' : 'outline'}
+            aria-pressed={provider === 'custom'}
+            onClick={() => provider !== 'custom' && form.reset({...NEW, provider: 'custom'})}
+          >
+            Any provider
+          </Button>
           <p className="text-xs text-muted-foreground">
             Connected clusters are read-only and cannot be modified. KKP needs their kubeconfig.
           </p>

@@ -80,7 +80,7 @@ it('lists default constraints, and turns one off', async () => {
   await user.click(await screen.findByRole('tab', {name: 'Default Constraints'}));
   const row = await screen.findByRole('row', {name: /labels RequiredLabels Pod, Namespace AWS/});
   await user.click(within(row).getByRole('button', {name: '+1 more'}));
-  expect(within(row).getByText('Hetzner')).toBeInTheDocument();
+  expect(within(row).getByRole('img', {name: 'Hetzner'})).toBeInTheDocument();
   await user.click(within(row).getByRole('button', {name: /^Turn off/}));
   await waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0]?.body).toEqual({...CONSTRAINT, spec: {...CONSTRAINT.spec, disabled: true}});
