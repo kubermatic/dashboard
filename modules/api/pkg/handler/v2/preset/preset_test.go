@@ -785,6 +785,49 @@ func TestCreatePreset(t *testing.T) {
 			HTTPStatus:      http.StatusForbidden,
 			ExistingAPIUser: test.GenDefaultAPIUser(),
 		},
+
+		// scenario 10
+		{
+			Name:       "scenario 10: keep requiredEmails when adding a provider to an existing preset",
+			PresetName: "multi-preset",
+			Provider:   apiv2.PresetProvider{Name: kubermaticv1.DigitaloceanCloudProvider, Enabled: true},
+			Body: `{
+					 "metadata": {
+						"name": "multi-preset"
+					 },
+					 "spec": {
+						"digitalocean": {
+						  "token": "test"
+						}
+					 }
+			}`,
+			ExistingPreset: &kubermaticv1.Preset{
+				ObjectMeta: metav1.ObjectMeta{Name: "multi-preset"},
+				TypeMeta:   metav1.TypeMeta{Kind: "Preset", APIVersion: "kubermatic.k8c.io/v1"},
+				Spec: kubermaticv1.PresetSpec{
+					// use a domain that is not the domain of the admin (i.e. acme.com)!
+					RequiredEmails: []string{"foobar.com"},
+					Hetzner: &kubermaticv1.Hetzner{
+						Token: "test",
+					},
+				},
+			},
+			ExpectedPreset: &kubermaticv1.Preset{
+				ObjectMeta: metav1.ObjectMeta{Name: "multi-preset"},
+				TypeMeta:   metav1.TypeMeta{Kind: "Preset", APIVersion: "kubermatic.k8c.io/v1"},
+				Spec: kubermaticv1.PresetSpec{
+					RequiredEmails: []string{"foobar.com"},
+					Hetzner: &kubermaticv1.Hetzner{
+						Token: "test",
+					},
+					Digitalocean: &kubermaticv1.Digitalocean{
+						Token: "test",
+					},
+				},
+			},
+			HTTPStatus:      http.StatusCreated,
+			ExistingAPIUser: test.GenDefaultAdminAPIUser(),
+		},
 	}
 
 	for _, tc := range testcases {
@@ -1056,8 +1099,7 @@ func TestUpdatePreset(t *testing.T) {
 				Spec: kubermaticv1.PresetSpec{
 					RequiredEmails: []string{"foo.bar@example.com"},
 					Digitalocean: &kubermaticv1.Digitalocean{
-						ProviderPreset: kubermaticv1.ProviderPreset{Enabled: boolPtr(true)},
-						Token:          "test",
+						Token: "test",
 					},
 				},
 			},
@@ -1108,7 +1150,7 @@ func TestUpdatePreset(t *testing.T) {
 
 		// scenario 8
 		{
-			Name:       "scenario 8: remove requiredEmails",
+			Name:       "scenario 8: remove requiredEmails with an explicit empty list",
 			PresetName: "do-preset",
 			Provider:   apiv2.PresetProvider{Name: kubermaticv1.DigitaloceanCloudProvider, Enabled: true},
 			Body: `{
@@ -1116,6 +1158,7 @@ func TestUpdatePreset(t *testing.T) {
 						"name": "do-preset"
 					  },
 					  "spec": {
+						"requiredEmails": [],
 						"digitalocean": {
 							"token": "test"
 						}
@@ -1144,6 +1187,125 @@ func TestUpdatePreset(t *testing.T) {
 			HTTPStatus:      http.StatusOK,
 			ExistingAPIUser: test.GenDefaultAdminAPIUser(),
 		},
+
+		// scenario 9
+		{
+			Name:       "scenario 9: keep requiredEmails when the request omits them",
+			PresetName: "do-preset",
+			Provider:   apiv2.PresetProvider{Name: kubermaticv1.DigitaloceanCloudProvider, Enabled: true},
+			Body: `{
+					  "metadata": {
+						"name": "do-preset"
+					  },
+					  "spec": {
+						"digitalocean": {
+							"token": "test"
+						}
+					  }
+			}`,
+			ExistingPreset: &kubermaticv1.Preset{
+				ObjectMeta: metav1.ObjectMeta{Name: "do-preset"},
+				TypeMeta:   metav1.TypeMeta{Kind: "Preset", APIVersion: "kubermatic.k8c.io/v1"},
+				Spec: kubermaticv1.PresetSpec{
+					// use a domain that is not the domain of the admin (i.e. acme.com)!
+					RequiredEmails: []string{"foobar.com"},
+					Digitalocean: &kubermaticv1.Digitalocean{
+						Token: "test",
+					},
+				},
+			},
+			ExpectedPreset: &kubermaticv1.Preset{
+				ObjectMeta: metav1.ObjectMeta{Name: "do-preset", ResourceVersion: "1"},
+				TypeMeta:   metav1.TypeMeta{Kind: "Preset", APIVersion: "kubermatic.k8c.io/v1"},
+				Spec: kubermaticv1.PresetSpec{
+					RequiredEmails: []string{"foobar.com"},
+					Digitalocean: &kubermaticv1.Digitalocean{
+						Token: "test",
+					},
+				},
+			},
+			HTTPStatus:      http.StatusOK,
+			ExistingAPIUser: test.GenDefaultAdminAPIUser(),
+		},
+
+		// scenario 10
+		{
+			Name:       "scenario 10: keep a disabled provider disabled when the request omits enabled",
+			PresetName: "do-preset",
+			Provider:   apiv2.PresetProvider{Name: kubermaticv1.DigitaloceanCloudProvider, Enabled: true},
+			Body: `{
+					  "metadata": {
+						"name": "do-preset"
+					  },
+					  "spec": {
+						"digitalocean": {
+							"token": "updated"
+						}
+					  }
+			}`,
+			ExistingPreset: &kubermaticv1.Preset{
+				ObjectMeta: metav1.ObjectMeta{Name: "do-preset"},
+				TypeMeta:   metav1.TypeMeta{Kind: "Preset", APIVersion: "kubermatic.k8c.io/v1"},
+				Spec: kubermaticv1.PresetSpec{
+					Digitalocean: &kubermaticv1.Digitalocean{
+						ProviderPreset: kubermaticv1.ProviderPreset{Enabled: boolPtr(false)},
+						Token:          "test",
+					},
+				},
+			},
+			ExpectedPreset: &kubermaticv1.Preset{
+				ObjectMeta: metav1.ObjectMeta{Name: "do-preset", ResourceVersion: "1"},
+				TypeMeta:   metav1.TypeMeta{Kind: "Preset", APIVersion: "kubermatic.k8c.io/v1"},
+				Spec: kubermaticv1.PresetSpec{
+					Digitalocean: &kubermaticv1.Digitalocean{
+						ProviderPreset: kubermaticv1.ProviderPreset{Enabled: boolPtr(false)},
+						Token:          "updated",
+					},
+				},
+			},
+			HTTPStatus:      http.StatusOK,
+			ExistingAPIUser: test.GenDefaultAdminAPIUser(),
+		},
+
+		// scenario 11
+		{
+			Name:       "scenario 11: enable a disabled provider explicitly",
+			PresetName: "do-preset",
+			Provider:   apiv2.PresetProvider{Name: kubermaticv1.DigitaloceanCloudProvider, Enabled: true},
+			Body: `{
+					  "metadata": {
+						"name": "do-preset"
+					  },
+					  "spec": {
+						"digitalocean": {
+							"token": "updated",
+							"enabled": true
+						}
+					  }
+			}`,
+			ExistingPreset: &kubermaticv1.Preset{
+				ObjectMeta: metav1.ObjectMeta{Name: "do-preset"},
+				TypeMeta:   metav1.TypeMeta{Kind: "Preset", APIVersion: "kubermatic.k8c.io/v1"},
+				Spec: kubermaticv1.PresetSpec{
+					Digitalocean: &kubermaticv1.Digitalocean{
+						ProviderPreset: kubermaticv1.ProviderPreset{Enabled: boolPtr(false)},
+						Token:          "test",
+					},
+				},
+			},
+			ExpectedPreset: &kubermaticv1.Preset{
+				ObjectMeta: metav1.ObjectMeta{Name: "do-preset", ResourceVersion: "1"},
+				TypeMeta:   metav1.TypeMeta{Kind: "Preset", APIVersion: "kubermatic.k8c.io/v1"},
+				Spec: kubermaticv1.PresetSpec{
+					Digitalocean: &kubermaticv1.Digitalocean{
+						ProviderPreset: kubermaticv1.ProviderPreset{Enabled: boolPtr(true)},
+						Token:          "updated",
+					},
+				},
+			},
+			HTTPStatus:      http.StatusOK,
+			ExistingAPIUser: test.GenDefaultAdminAPIUser(),
+		},
 	}
 
 	for _, tc := range testcases {
@@ -1164,7 +1326,7 @@ func TestUpdatePreset(t *testing.T) {
 			ep.ServeHTTP(res, req)
 			assert.Equal(t, tc.HTTPStatus, res.Code)
 
-			if res.Code != http.StatusCreated {
+			if res.Code != http.StatusOK {
 				return
 			}
 
@@ -1172,6 +1334,10 @@ func TestUpdatePreset(t *testing.T) {
 			if err := clientSets.FakeMasterClient.Get(context.Background(), ctrlruntimeclient.ObjectKey{Namespace: "", Name: tc.PresetName}, preset); err != nil {
 				t.Fatalf("failed to get preset: %+v", err)
 			}
+
+			// the fake client does not return the type meta and chooses the resource version
+			tc.ExpectedPreset.TypeMeta = preset.TypeMeta
+			tc.ExpectedPreset.ResourceVersion = preset.ResourceVersion
 
 			if !diff.SemanticallyEqual(tc.ExpectedPreset, preset) {
 				t.Fatalf("Got different preset than expected:\n%v", diff.ObjectDiff(tc.ExpectedPreset, preset))
