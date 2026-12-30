@@ -32,7 +32,7 @@ import {ClusterMockService} from '@test/services/cluster-mock';
 import {DatacenterMockService} from '@test/services/datacenter-mock';
 import {MatDialogRefMock} from '@test/services/mat-dialog-ref-mock';
 import {RouterStub} from '@test/services/router-stubs';
-import {SettingsMockService} from '@test/services/settings-mock';
+import {DEFAULT_ADMIN_SETTINGS_MOCK, SettingsMockService} from '@test/services/settings-mock';
 import {of} from 'rxjs';
 import {ClusterDeleteConfirmationComponent} from './component';
 
@@ -84,6 +84,73 @@ describe('ClusterDeleteConfirmationComponent', () => {
     inputElement.dispatchEvent(new Event('blur'));
 
     expect(component.inputName === component.cluster.name).toBeTruthy();
+  });
+
+  describe('retained volume checkbox', () => {
+    const initWithCleanupOptions = (enabled: boolean, enforced: boolean): void => {
+      const settingsService = fixture.debugElement.injector.get(SettingsService);
+      jest
+        .spyOn(settingsService, 'adminSettings', 'get')
+        .mockReturnValue(of({...DEFAULT_ADMIN_SETTINGS_MOCK, cleanupOptions: {enabled, enforced}}));
+      component.cluster = fakeDigitaloceanCluster();
+      component.projectID = fakeProject().id;
+      fixture.detectChanges();
+    };
+
+    const getWarning = () => fixture.debugElement.query(By.css('#km-delete-cluster-retained-volume-warning'));
+
+    it('should be unticked and disabled while volumes are not cleaned up', () => {
+      initWithCleanupOptions(false, false);
+
+      const retained = component.deleteForm.controls.clusterRetainedVolumeCleanupCheckbox;
+      expect(retained.value).toBe(false);
+      expect(retained.disabled).toBe(true);
+    });
+
+    it.each([false, true])('should be available but unticked if cleanup is enabled (enforced: %s)', enforced => {
+      initWithCleanupOptions(true, enforced);
+
+      const retained = component.deleteForm.controls.clusterRetainedVolumeCleanupCheckbox;
+      expect(retained.value).toBe(false);
+      expect(retained.enabled).toBe(true);
+    });
+
+    it('should be reset when the volume checkbox is unticked', () => {
+      initWithCleanupOptions(false, false);
+      const {clusterVolumeCleanupCheckbox: volume, clusterRetainedVolumeCleanupCheckbox: retained} =
+        component.deleteForm.controls;
+
+      volume.setValue(true);
+      expect(retained.enabled).toBe(true);
+      retained.setValue(true);
+
+      volume.setValue(false);
+      expect(retained.value).toBe(false);
+      expect(retained.disabled).toBe(true);
+    });
+
+    it('should show the data loss warning only while ticked', () => {
+      initWithCleanupOptions(true, false);
+      expect(getWarning()).toBeNull();
+
+      component.deleteForm.controls.clusterRetainedVolumeCleanupCheckbox.setValue(true);
+      fixture.detectChanges();
+      expect(getWarning()).not.toBeNull();
+    });
+
+    it.each([false, true])('should pass its value to the delete call (ticked: %s)', ticked => {
+      initWithCleanupOptions(true, false);
+      const spyDeleteCluster = jest.spyOn(clusterService, 'delete').mockReturnValue(of(null));
+
+      component.deleteForm.controls.clusterRetainedVolumeCleanupCheckbox.setValue(ticked);
+      component.getObservable().subscribe();
+
+      expect(spyDeleteCluster).toHaveBeenCalledWith(component.projectID, component.cluster.id, {
+        DeleteLoadBalancers: true,
+        DeleteVolumes: true,
+        DeleteRetainedVolumes: ticked,
+      });
+    });
   });
 
   it('should call deleteCluster method', fakeAsync(() => {
