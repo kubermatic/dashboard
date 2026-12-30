@@ -75,6 +75,32 @@ updates:
       - ok-to-test
 
   - package-ecosystem: npm
+    directory: "/modules/ui"
+    target-branch: main
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    allow:
+      - dependency-type: "direct"
+        update-types: ["version-update:semver-patch"]
+    groups:
+      npm-patches:
+        patterns:
+          - "*"
+        update-types:
+          - "patch"
+    commit-message:
+      prefix: "chore"
+      prefix-development: "chore"
+    labels:
+      - dependencies
+      - release-note-none
+      - docs/none
+      - test-issue/none
+      - ok-to-test
+
+  - package-ecosystem: npm
     directory: "/modules/web"
     target-branch: release/v2.31
     schedule:

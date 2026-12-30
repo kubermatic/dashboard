@@ -258,3 +258,39 @@ presubmits:
                 secretKeyRef:
                   name: e2e-ci
                   key: serviceAccountSigningKey
+
+  - name: pre-dashboard-ui-check
+    run_if_changed: "modules/ui|modules/api/cmd/kubermatic-api/swagger.json"
+    decorate: true
+    clone_uri: "ssh://git@github.com/kubermatic/dashboard.git"
+    spec:
+      containers:
+        - image: quay.io/kubermatic/build:go-1.27-node-24-kind-0.32-6
+          command:
+            - make
+            - ui-check
+          resources:
+            requests:
+              cpu: 1
+              memory: 3Gi
+            limits:
+              cpu: 2
+              memory: 3Gi
+
+  - name: pre-dashboard-ui-unit
+    run_if_changed: "modules/ui|modules/api/cmd/kubermatic-api/swagger.json"
+    decorate: true
+    clone_uri: "ssh://git@github.com/kubermatic/dashboard.git"
+    spec:
+      containers:
+        - image: quay.io/kubermatic/build:go-1.27-node-24-kind-0.32-6
+          command:
+            - make
+            - ui-test
+          resources:
+            requests:
+              cpu: 1
+              memory: 3Gi
+            limits:
+              cpu: 2
+              memory: 3Gi
