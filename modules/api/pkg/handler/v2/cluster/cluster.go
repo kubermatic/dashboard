@@ -163,7 +163,7 @@ func GetEndpoint(projectProvider provider.ProjectProvider, privilegedProjectProv
 func DeleteEndpoint(sshKeyProvider provider.SSHKeyProvider, privilegedSSHKeyProvider provider.PrivilegedSSHKeyProvider, projectProvider provider.ProjectProvider, privilegedProjectProvider provider.PrivilegedProjectProvider, userInfoGetter provider.UserInfoGetter) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (interface{}, error) {
 		req := request.(DeleteReq)
-		return handlercommon.DeleteEndpoint(ctx, userInfoGetter, req.ProjectID, req.ClusterID, req.DeleteVolumes, req.DeleteLoadBalancers, sshKeyProvider, privilegedSSHKeyProvider, projectProvider, privilegedProjectProvider)
+		return handlercommon.DeleteEndpoint(ctx, userInfoGetter, req.ProjectID, req.ClusterID, req.DeleteVolumes, req.DeleteRetainedVolumes, req.DeleteLoadBalancers, sshKeyProvider, privilegedSSHKeyProvider, projectProvider, privilegedProjectProvider)
 	}
 }
 
@@ -471,6 +471,9 @@ type DeleteReq struct {
 	// DeleteVolumes if true all cluster PV's and PVC's will be deleted from cluster
 	DeleteVolumes bool
 	// in: header
+	// DeleteRetainedVolumes if true dynamically provisioned PV's with reclaim policy Retain and their backing storage will be deleted as well, only has an effect together with DeleteVolumes
+	DeleteRetainedVolumes bool
+	// in: header
 	// DeleteLoadBalancers if true all load balancers will be deleted from cluster
 	DeleteLoadBalancers bool
 }
@@ -504,6 +507,15 @@ func DecodeDeleteReq(c context.Context, r *http.Request) (interface{}, error) {
 			return nil, err
 		}
 		req.DeleteVolumes = deleteVolumes
+	}
+
+	headerValue = r.Header.Get("DeleteRetainedVolumes")
+	if len(headerValue) > 0 {
+		deleteRetainedVolumes, err := strconv.ParseBool(headerValue)
+		if err != nil {
+			return nil, err
+		}
+		req.DeleteRetainedVolumes = deleteRetainedVolumes
 	}
 
 	headerValue = r.Header.Get("DeleteLoadBalancers")
