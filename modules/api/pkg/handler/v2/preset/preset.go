@@ -1089,8 +1089,17 @@ func GetPresetLinkages(presetProvider provider.PresetProvider, userInfoGetter pr
 }
 
 func mergePresets(oldPreset *kubermaticv1.Preset, newPreset *kubermaticv1.Preset, providerType kubermaticv1.ProviderType) *kubermaticv1.Preset {
+	oldProvider := common.GetProviderPreset(oldPreset, providerType)
 	oldPreset = common.OverridePresetProvider(oldPreset, providerType, newPreset)
-	oldPreset.Spec.RequiredEmails = newPreset.Spec.RequiredEmails
+	// Keep the existing provider status if the request does not specify it.
+	if newProvider := common.GetProviderPreset(newPreset, providerType); oldProvider != nil && oldProvider.Enabled != nil && newProvider != nil && newProvider.Enabled == nil {
+		common.SetPresetProviderEnabled(oldPreset, providerType, *oldProvider.Enabled)
+	}
+
+	// Keep the existing value if the request does not specify it. An explicit empty list clears it.
+	if newPreset.Spec.RequiredEmails != nil {
+		oldPreset.Spec.RequiredEmails = newPreset.Spec.RequiredEmails
+	}
 	return oldPreset
 }
 
