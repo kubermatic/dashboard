@@ -109,7 +109,8 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	// If the file can be found serve the file
 	dir := http.Dir(distDir)
 	if f, err := dir.Open(r.URL.Path); err == nil {
-		f.Close()
+		// Only checks that the file exists, so an error while closing does not matter.
+		_ = f.Close()
 		http.FileServer(dir).ServeHTTP(w, r)
 		return
 	}
