@@ -206,7 +206,7 @@ Only if the project decides to go ahead:
 
 - [ ] An issue with this proposal, confirmed by a maintainer, as `CONTRIBUTING.md` requires
 - [x] No page left that is "not available yet"
-- [ ] The Cypress specs that run in CI pass against both UIs
+- [x] The Cypress specs that run in CI pass against both UIs: `npm run e2e:mock:new-ui` in `modules/web`. No Prow job for it yet
 - [x] React sends the same cluster creation request as Angular for every recording
 - [ ] The differences below are reviewed
 - [ ] Tested against a real KKP installation, CE and EE

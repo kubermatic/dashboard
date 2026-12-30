@@ -45,8 +45,7 @@ export class Interface extends PageOptions implements Page {
       this._strategy?.onSettingsChange({
         enableOIDCKubeconfig: selected,
       });
-      Pages.AdminSettings.Elements.iconCheck.should(Condition.BeVisible);
-      Pages.AdminSettings.Elements.iconCheck.should(Condition.NotBeVisible);
+      Pages.AdminSettings.expectSaved();
     });
   }
 
@@ -55,8 +54,7 @@ export class Interface extends PageOptions implements Page {
       this._strategy?.onSettingsChange({
         enableExternalClusterImport: selected,
       });
-      Pages.AdminSettings.Elements.iconCheck.should(Condition.BeVisible);
-      Pages.AdminSettings.Elements.iconCheck.should(Condition.NotBeVisible);
+      Pages.AdminSettings.expectSaved();
     });
   }
 }
@@ -83,39 +81,55 @@ class Elements extends PageOptions {
   }
 
   get enableKubernetesDashboardCheckbox(): Cypress.Chainable {
-    return this._get('#km-enable-kubernetes-dashboard-setting');
+    return this._get(
+      this._byUI('#km-enable-kubernetes-dashboard-setting', 'label:has(#km-enable-kubernetes-dashboard-setting)')
+    );
   }
 
   get enableKubernetesDashboardCheckboxInput(): Cypress.Chainable {
-    return this._get('#km-enable-kubernetes-dashboard-setting input');
+    return this._get(
+      this._byUI(
+        '#km-enable-kubernetes-dashboard-setting input',
+        'input#km-enable-kubernetes-dashboard-setting, #km-enable-kubernetes-dashboard-setting ~ input'
+      )
+    );
   }
 
   get enableOIDCCheckbox(): Cypress.Chainable {
-    return this._get('#km-enable-oidc-setting');
+    return this._get(this._byUI('#km-enable-oidc-setting', 'label:has(#km-enable-oidc-setting)'));
   }
 
   get enableOIDCCheckboxInput(): Cypress.Chainable {
-    return this._get('#km-enable-oidc-setting input');
+    return this._get(
+      this._byUI('#km-enable-oidc-setting input', 'input#km-enable-oidc-setting, #km-enable-oidc-setting ~ input')
+    );
   }
 
   get enableExternalClustersCheckbox(): Cypress.Chainable {
-    return this._get('#km-enable-external-clusters-setting');
+    return this._get(
+      this._byUI('#km-enable-external-clusters-setting', 'label:has(#km-enable-external-clusters-setting)')
+    );
   }
 
   get enableExternalClustersCheckboxInput(): Cypress.Chainable {
-    return this._get('#km-enable-external-clusters-setting input');
+    return this._get(
+      this._byUI(
+        '#km-enable-external-clusters-setting input',
+        'input#km-enable-external-clusters-setting, #km-enable-external-clusters-setting ~ input'
+      )
+    );
   }
 
   get apiDocsCheckbox(): Cypress.Chainable {
-    return this._get('#km-api-docs-setting');
+    return this._get(this._byUI('#km-api-docs-setting', 'label:has(#km-api-docs-setting)'));
   }
 
   get termsOfServiceCheckbox(): Cypress.Chainable {
-    return this._get('#km-tos-setting');
+    return this._get(this._byUI('#km-tos-setting', 'label:has(#km-tos-setting)'));
   }
 
   get demoInfoCheckbox(): Cypress.Chainable {
-    return this._get('#km-demo-info-setting');
+    return this._get(this._byUI('#km-demo-info-setting', 'label:has(#km-demo-info-setting)'));
   }
 
   get navItem(): Cypress.Chainable {

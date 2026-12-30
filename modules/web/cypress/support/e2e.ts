@@ -14,6 +14,7 @@
 
 import 'cypress-fail-fast';
 import {Mocks} from '@utils/mocks';
+import './new-ui';
 import {paste, pasteFile} from './paste';
 
 before(() => {

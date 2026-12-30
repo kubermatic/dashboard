@@ -52,12 +52,11 @@ describe('Service Accounts Story', () => {
   it('should create new service account', () => {
     Pages.ServiceAccounts.create(serviceAccountName, Group.Editor);
     Pages.ServiceAccounts.Buttons.serviceAccountNameColumn(serviceAccountName).should(Condition.Exist);
-    Pages.ServiceAccounts.Buttons.tokenTable.should(Condition.NotBeVisible);
+    Pages.ServiceAccounts.expectTokensClosed();
   });
 
   it('should open token panel for created service account', () => {
-    Pages.ServiceAccounts.Buttons.serviceAccountNameColumn(serviceAccountName).parent().click();
-    Pages.ServiceAccounts.Buttons.tokenTable.should(Condition.BeVisible);
+    Pages.ServiceAccounts.openTokens(serviceAccountName);
     Pages.ServiceAccounts.Buttons.noTokensAvailable.should(Condition.BeVisible);
     Pages.ServiceAccounts.Buttons.tokenName(tokenName).should(Condition.NotExist);
   });
@@ -68,8 +67,7 @@ describe('Service Accounts Story', () => {
   });
 
   it('should close token panel for created service account', () => {
-    Pages.ServiceAccounts.Buttons.serviceAccountNameColumn(serviceAccountName).parent().click();
-    Pages.ServiceAccounts.Buttons.tokenTable.should(Condition.NotBeVisible);
+    Pages.ServiceAccounts.closeTokens(serviceAccountName);
   });
 
   it('should delete service account', () => {

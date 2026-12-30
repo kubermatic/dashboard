@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import {Endpoints, Fixtures, Interceptor, Provider, RequestType} from '@kmtypes';
+import {Config} from '@utils/config';
 
 export class Clusters {
   private static _sshKeyListFixture = Fixtures.EmptyArray;
@@ -84,7 +85,10 @@ abstract class ProviderBase implements Interceptor {
 
   onDelete(): void {
     ProviderBase._projectClusterListFixture = Fixtures.EmptyProjectClusterList;
-    ProviderBase._clusterFixture = Fixtures.EmptyObject;
+    // The new UI still shows the cluster while it asks for confirmation, so it must not lose its ID.
+    if (!Config.isNewUI()) {
+      ProviderBase._clusterFixture = Fixtures.EmptyObject;
+    }
   }
 
   abstract onCreate(): void;

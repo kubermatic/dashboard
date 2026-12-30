@@ -14,6 +14,7 @@
 
 import {Datacenter, Page, PageOptions, Provider, WizardStep, WizardStrategy} from '@kmtypes';
 import {Condition} from '@utils/condition';
+import {Config} from '@utils/config';
 import {WizardStrategyFactory} from './strategy/factory';
 
 export class Wizard extends PageOptions implements Page {
@@ -58,7 +59,11 @@ export class Wizard extends PageOptions implements Page {
       this.Buttons.sshKeysSelectOption(sshKeyName)
         .click()
         .then(_ => this._strategy?.onSSHKeyAdd(provider));
-      this.Buttons.overlayContainer.click({force: true});
+      if (Config.isNewUI()) {
+        cy.get('body').type('{esc}');
+      } else {
+        this.Buttons.overlayContainer.click({force: true});
+      }
     }
 
     this.Buttons.nextStep(WizardStep.Cluster).click({multiple: true});
@@ -93,6 +98,10 @@ export class Wizard extends PageOptions implements Page {
 }
 
 class Elements extends PageOptions {
+  get providerStep(): Cypress.Chainable {
+    return this._get(this._byUI('km-wizard-provider-step', 'main'));
+  }
+
   get clusterNameInput(): Cypress.Chainable {
     return this._get('#km-wizard-cluster-name-input');
   }
@@ -120,10 +129,13 @@ class Buttons extends PageOptions {
   }
 
   get sshKeysSelect(): Cypress.Chainable {
-    return this._get('#keys');
+    return this._get(this._byUI('#keys', '[aria-label="SSH Keys"]'));
   }
 
   sshKeysSelectOption(name: string): Cypress.Chainable {
+    if (Config.isNewUI()) {
+      return this._get('[role=option]').contains(name);
+    }
     return this._get('#keys-panel').then(option => {
       if (option.find('mat-option').text(name).length > 0) {
         return this._get('mat-option').contains(name);
@@ -134,10 +146,13 @@ class Buttons extends PageOptions {
   }
 
   get presetSelect(): Cypress.Chainable {
-    return this._get('#km-wizard-select-preset');
+    return this._get(this._byUI('#km-wizard-select-preset', '[aria-label="Provider Preset"]'));
   }
 
   presetSelectOption(name: string): Cypress.Chainable {
+    if (Config.isNewUI()) {
+      return this._get('[role=option]').contains(name);
+    }
     return this._get('#km-wizard-select-preset-panel').then(option => {
       if (option.find('mat-option').text(name).length > 0) {
         return this._get('mat-option').contains(name);

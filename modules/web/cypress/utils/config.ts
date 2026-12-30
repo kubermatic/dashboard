@@ -20,6 +20,11 @@ export class Config {
     return Cypress.env('MOCKS') === 'true' || Cypress.env('MOCKS') === true;
   }
 
+  /** Whether the tests run against the React UI in modules/ui. */
+  static isNewUI(): boolean {
+    return Cypress.env('NEW_UI') === 'true' || Cypress.env('NEW_UI') === true;
+  }
+
   static isEnterpriseEdition(): boolean {
     return Cypress.env('KUBERMATIC_EDITION') !== 'ce';
   }

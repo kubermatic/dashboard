@@ -12,7 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import {Group, Page, PageOptions, ServiceAccountStrategy} from '@kmtypes';
+import {Condition, Group, Page, PageOptions, ServiceAccountStrategy} from '@kmtypes';
+import {Config} from '@utils/config';
 import {ServiceAccountStrategyFactory} from './strategy/factory';
 
 export class ServiceAccounts extends PageOptions implements Page {
@@ -51,6 +52,25 @@ export class ServiceAccounts extends PageOptions implements Page {
     this.Buttons.deleteDialogConfirm.click().then(_ => this._strategy?.onDelete());
   }
 
+  openTokens(name: string): void {
+    this.Buttons.serviceAccountNameColumn(name).parent().click();
+    this.Buttons.tokenTable.should(Condition.BeVisible);
+  }
+
+  /** The new UI shows the tokens in a drawer, the classic one in a row of the table. */
+  closeTokens(name: string): void {
+    if (Config.isNewUI()) {
+      cy.get('body').type('{esc}');
+    } else {
+      this.Buttons.serviceAccountNameColumn(name).parent().click();
+    }
+    this.expectTokensClosed();
+  }
+
+  expectTokensClosed(): void {
+    this.Buttons.tokenTable.should(Config.isNewUI() ? Condition.NotExist : Condition.NotBeVisible);
+  }
+
   addToken(name: string): void {
     this.Buttons.openTokenDialog.click({force: true});
     this.Elements.addTokenDialogNameInput.type(name);
@@ -69,7 +89,7 @@ class Elements extends PageOptions {
   }
 
   createDialogGroupSelect(group: Group): Cypress.Chainable {
-    return this._get('mat-radio-button').contains('div', group);
+    return this._get(this._byUI('mat-radio-button', '[role=dialog] label')).contains(this._byUI('div', '*'), group);
   }
 }
 
@@ -95,7 +115,7 @@ class Buttons extends PageOptions {
   }
 
   get deleteDialogConfirm(): Cypress.Chainable {
-    return this._get('#km-confirmation-dialog-confirm-btn');
+    return this._getDeleteConfirmation();
   }
 
   get openDialog(): Cypress.Chainable {
@@ -107,11 +127,13 @@ class Buttons extends PageOptions {
   }
 
   get tokenTable(): Cypress.Chainable {
-    return this._get('km-serviceaccount-token');
+    return this._get(this._byUI('km-serviceaccount-token', '[data-slot=drawer-content]'));
   }
 
   get noTokensAvailable(): Cypress.Chainable {
-    return this._get('#km-serviceaccount-tokens-not-available');
+    return Config.isNewUI()
+      ? this._contains('No tokens available')
+      : this._get('#km-serviceaccount-tokens-not-available');
   }
 
   deleteDialog(name: string): Cypress.Chainable {
@@ -119,10 +141,12 @@ class Buttons extends PageOptions {
   }
 
   serviceAccountNameColumn(name: string): Cypress.Chainable {
-    return this._get(`td#km-serviceaccount-name-${name}`);
+    return this._get(this._byUI(`td#km-serviceaccount-name-${name}`, `td #km-serviceaccount-name-${name}`));
   }
 
   tokenName(name: string): Cypress.Chainable {
-    return this._get(`td > div#km-serviceaccount-token-name-${name}`);
+    return this._get(
+      this._byUI(`td > div#km-serviceaccount-token-name-${name}`, `td #km-serviceaccount-token-name-${name}`)
+    );
   }
 }

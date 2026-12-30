@@ -2,7 +2,7 @@
 
 Cypress + Page Object Model + API mocking. `cypress-fail-fast` for early abort.
 
-**Modes:** `npm run e2e:mock` (mocked API), `npm run e2e` (real backend), `npm run cy` (headless)
+**Modes:** `npm run e2e:mock` (mocked API), `npm run e2e:mock:new-ui` (mocked API, React UI in `modules/ui`), `npm run e2e` (real backend), `npm run cy` (headless)
 
 ## Key Directories
 
@@ -34,6 +34,9 @@ Cypress + Page Object Model + API mocking. `cypress-fail-fast` for early abort.
 3. Intercepts → `intercept/<feature>.ts`
 4. Fixtures → `fixtures/<feature>*.json`
 5. Spec → `e2e/v2/stories/<feature>.spec.ts`
+
+**Both UIs:** The v2 specs that run in CI also pass against the React UI. Where it has no element with the same ID, page objects pick
+the selector with `_byUI(classic, newUI)` or check `Config.isNewUI()`.
 
 **CRITICAL**: Use page objects — never raw `cy.get()` in specs. Use `Condition` enum for assertions.
 

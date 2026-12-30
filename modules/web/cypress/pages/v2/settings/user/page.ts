@@ -26,6 +26,6 @@ export class UserSettings extends PageOptions implements Page {
 
 class Elements extends PageOptions {
   get themePicker(): Cypress.Chainable {
-    return this._get('#km-theme-picker');
+    return this._get(this._byUI('#km-theme-picker', 'main label:contains("Theme"), main legend:contains("Theme")'));
   }
 }

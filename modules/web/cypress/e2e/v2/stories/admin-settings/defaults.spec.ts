@@ -78,7 +78,7 @@ describe('Admin Settings - Defaults Story', () => {
     Pages.Wizard.visit();
 
     // Check if providers are available, if not reload the page
-    cy.get('km-wizard-provider-step', {timeout: 10000})
+    Pages.Wizard.Elements.providerStep
       .should(Condition.BeVisible)
       .then($body => {
         const $warning = $body.find('#km-wizard-seed-warning');

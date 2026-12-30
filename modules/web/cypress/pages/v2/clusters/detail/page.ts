@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import {ClusterDetailStrategy, Condition, Page, PageOptions, Provider} from '@kmtypes';
+import {Config} from '@utils/config';
 import {ProviderMenuOption} from '../proxy';
 import {ClusterDetailStrategyFactory} from './strategy/factory';
 import {Pages} from 'pages/v2/pages';
@@ -61,7 +62,7 @@ class Elements extends PageOptions {
 
   get machineDeploymentList(): Cypress.Chainable {
     const startTimeout = 600000;
-    return this._get('km-machine-deployment-list', startTimeout);
+    return this._get(this._byUI('km-machine-deployment-list', 'main'), startTimeout);
   }
 
   get deleteDialogInput(): Cypress.Chainable {
@@ -73,7 +74,12 @@ class Elements extends PageOptions {
   }
 
   get deleteDialogCleanupLBCheckboxInput(): Cypress.Chainable {
-    return this._get('#km-delete-cluster-lb-cleanup input');
+    return this._get(
+      this._byUI(
+        '#km-delete-cluster-lb-cleanup input',
+        'input#km-delete-cluster-lb-cleanup, #km-delete-cluster-lb-cleanup ~ input'
+      )
+    );
   }
 
   get deleteDialogCleanupVolumeCheckbox(): Cypress.Chainable {
@@ -81,17 +87,35 @@ class Elements extends PageOptions {
   }
 
   get deleteDialogCleanupVolumeCheckboxInput(): Cypress.Chainable {
-    return this._get('#km-delete-cluster-volume-cleanup input');
+    return this._get(
+      this._byUI(
+        '#km-delete-cluster-volume-cleanup input',
+        'input#km-delete-cluster-volume-cleanup, #km-delete-cluster-volume-cleanup ~ input'
+      )
+    );
   }
 }
 
 class Buttons extends PageOptions {
+  private get _closeDialog(): Cypress.Chainable {
+    if (!Config.isNewUI()) {
+      return this._get('#km-close-dialog-btn');
+    }
+    return this._get('[role=dialog] button')
+      .filter((_, button) =>
+        /^(Close|Cancel)$/.test((button.getAttribute('aria-label') ?? button.textContent ?? '').trim())
+      )
+      .first();
+  }
+
   get providerMenu(): Cypress.Chainable {
     return this._get('.provider-menu-btn');
   }
 
   providerMenuOption(option: ProviderMenuOption): Cypress.Chainable {
-    return this._get('.km-provider-edit-settings').contains('span', option).parent();
+    return Config.isNewUI()
+      ? this._get('.km-provider-edit-settings').contains('[role=menuitem]', option)
+      : this._get('.km-provider-edit-settings').contains('span', option).parent();
   }
 
   deleteSSHKey(name: string): Cypress.Chainable {
@@ -99,11 +123,11 @@ class Buttons extends PageOptions {
   }
 
   get deleteSSHKeyConfirm(): Cypress.Chainable {
-    return this._get('#km-confirmation-dialog-confirm-btn');
+    return this._getDeleteConfirmation();
   }
 
   get manageSSHKeyCloseButton(): Cypress.Chainable {
-    return this._get('#km-close-dialog-btn');
+    return this._closeDialog;
   }
 
   get deleteCluster(): Cypress.Chainable {
@@ -115,7 +139,7 @@ class Buttons extends PageOptions {
   }
 
   get deleteClusterClose(): Cypress.Chainable {
-    return this._get('#km-close-dialog-btn');
+    return this._closeDialog;
   }
 
   get openKubernetesDashboard(): Cypress.Chainable {

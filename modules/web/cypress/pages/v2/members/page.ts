@@ -32,7 +32,7 @@ export class Members extends PageOptions implements Page {
   }
 
   accessSideNavItem(): void {
-    this.Elements.accessSideNavItem.click();
+    this.openNavGroup('#km-side-nav-field-Access', '#km-nav-item-members');
   }
 
   add(email: string, group: Group): void {
@@ -62,7 +62,7 @@ class Elements extends PageOptions {
   }
 
   addDialogGroupSelect(group: Group): Cypress.Chainable {
-    return this._get('mat-radio-button').contains('div', group);
+    return this._get(this._byUI('mat-radio-button', '[role=dialog] label')).contains(this._byUI('div', '*'), group);
   }
 }
 
@@ -72,7 +72,7 @@ class Buttons extends PageOptions {
   }
 
   get deleteDialogConfirm(): Cypress.Chainable {
-    return this._get('#km-confirmation-dialog-confirm-btn');
+    return this._getDeleteConfirmation();
   }
 
   get openDialog(): Cypress.Chainable {

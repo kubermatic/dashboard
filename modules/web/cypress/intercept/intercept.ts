@@ -14,6 +14,7 @@
 
 import {Provider} from '@kmtypes';
 import {Config} from '@utils/config';
+import {Requests} from '@utils/requests';
 import {Clusters} from './clusters';
 import {Members} from './members';
 import {Projects} from './projects';
@@ -32,6 +33,7 @@ export class Intercept {
       Intercept.Members();
       Intercept.Projects();
       Intercept.AdminSettings();
+      cy.then(() => Requests.resume());
     }
   }
 
