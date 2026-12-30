@@ -86,10 +86,10 @@ require (
 	google.golang.org/api v0.301.0
 	gopkg.in/yaml.v3 v3.0.1
 	k8c.io/kubeone v1.12.3
-	k8c.io/kubermatic/sdk/v2 v2.31.1-0.20261229092525-c15584857c67
-	k8c.io/kubermatic/v2 v2.31.1-0.20261229092525-c15584857c67
+	k8c.io/kubermatic/sdk/v2 v2.31.1-0.20261230130017-8f2c40860748
+	k8c.io/kubermatic/v2 v2.31.1-0.20261230130017-8f2c40860748
 	k8c.io/machine-controller/sdk v1.67.1-0.20261221145809-15ebb6d9b930
-	k8c.io/operating-system-manager v1.12.1-0.20261218080905-d95684bfff17
+	k8c.io/operating-system-manager v1.12.1-0.20261227151213-370e95f14a94
 	k8c.io/reconciler v0.5.0
 	k8s.io/api v0.37.0
 	k8s.io/apiextensions-apiserver v0.37.0
@@ -190,7 +190,8 @@ require (
 	github.com/cockroachdb/logtags v0.0.0-20230118201751-21c54148d20b // indirect
 	github.com/cockroachdb/redact v1.1.5 // indirect
 	github.com/common-nighthawk/go-figure v0.0.0-20210622060536-734e95fb86be // indirect
-	github.com/containerd/containerd/v2 v2.3.8 // indirect
+	github.com/containerd/callscreen v0.1.0 // indirect
+	github.com/containerd/containerd/v2 v2.3.9 // indirect
 	github.com/containerd/errdefs v1.0.0 // indirect
 	github.com/containerd/log v0.1.0 // indirect
 	github.com/containerd/platforms v1.0.0-rc.5 // indirect
@@ -279,7 +280,7 @@ require (
 	github.com/josharian/intern v1.0.0 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
 	github.com/klauspost/compress v1.20.5 // indirect
-	github.com/klauspost/cpuid/v2 v2.3.0 // indirect
+	github.com/klauspost/cpuid/v2 v2.4.0 // indirect
 	github.com/klauspost/crc32 v1.3.0 // indirect
 	github.com/kr/pretty v0.3.1 // indirect
 	github.com/kr/text v0.2.0 // indirect
