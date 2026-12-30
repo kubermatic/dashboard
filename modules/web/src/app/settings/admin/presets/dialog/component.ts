@@ -19,7 +19,7 @@ import {MatStepper} from '@angular/material/stepper';
 import {PresetDialogService} from '@app/settings/admin/presets/dialog/steps/service';
 import {NotificationService} from '@core/services/notification';
 import {PresetsService} from '@core/services/wizard/presets';
-import {Preset} from '@shared/entity/preset';
+import {Preset, PresetModel} from '@shared/entity/preset';
 import {Observable, Subject} from 'rxjs';
 import {filter, take, takeUntil} from 'rxjs/operators';
 
@@ -161,6 +161,9 @@ export class PresetDialogComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    // The service outlives the dialog, so start every dialog with a new model.
+    this._presetDialogService.preset = new PresetModel();
+
     const controls = {};
     this.steps.forEach(step => (controls[step] = this._formBuilder.control('')));
     this.form = this._formBuilder.group(controls);
