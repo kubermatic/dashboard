@@ -14,6 +14,7 @@
 
 import {Alert, Page, PageContent, PageHeader, Tabs, TabsPanel, TabsTab} from '@kubermatic/ui-kit';
 import {ScrollTabsList} from '@/components/scroll-tabs-list';
+import {useTab} from '@/lib/tab';
 import {edition} from '@edition';
 import {Suspense, type ReactNode} from 'react';
 import {ConstraintTemplates} from './constraint-templates';
@@ -21,6 +22,7 @@ import {DefaultConstraints} from './default-constraints';
 
 export function OpaPage(): ReactNode {
   const {AllowedRegistries} = edition;
+  const tab = useTab(['templates', 'constraints', ...(AllowedRegistries ? ['registries'] : [])]);
   return (
     <Page>
       <PageHeader title="Open Policy Agent" />
@@ -29,7 +31,7 @@ export function OpaPage(): ReactNode {
           OPA (Open Policy Agent) has been deprecated in KKP 2.28 and will be removed in a future release. Kyverno has
           replaced it as an Enterprise Edition feature for policy management.
         </Alert>
-        <Tabs id="km-admin-opa-card" defaultValue="templates">
+        <Tabs id="km-admin-opa-card" {...tab}>
           <ScrollTabsList>
             <TabsTab value="templates">Constraint Templates</TabsTab>
             <TabsTab value="constraints">Default Constraints</TabsTab>

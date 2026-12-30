@@ -53,7 +53,7 @@ export function ProviderStep({place, onChange, onNext, cancelTo}: ProviderStepPr
         <ProviderPicker
           providers={providers}
           value={place?.provider}
-          onChange={provider => onChange({provider, datacenter: ''})}
+          onChange={provider => provider !== place?.provider && onChange({provider, datacenter: ''})}
         />
         {notice && <Alert tone="warning">{notice}</Alert>}
       </Section>

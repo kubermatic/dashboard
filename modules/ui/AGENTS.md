@@ -36,6 +36,8 @@ KUBERMATIC_EDITION=ce npm run build
 - Writes use `useMutation`: on success `notify.success`, invalidate the affected queries, close the dialog. Errors are
   reported by the query client. Do not catch them again.
 - Dialogs are rendered only while open. Forms use `FormDialog`, deletions use `DeleteDialog`.
+- The back button of the browser goes one step back. Pages with steps use `useWizardStep`, tabs use `useTab`, dialogs with
+  steps use `useDialogBack`. It closes every other dialog without further code.
 - `PageAction` and `RowAction` explain why an action is not allowed. Permissions come from `usePermission(projectId)`.
 - Validation messages come from a Zod schema. Shared rules are in `src/lib/validation.ts`.
 - Do not send fields that the user did not set, when the Angular UI does not send them either.

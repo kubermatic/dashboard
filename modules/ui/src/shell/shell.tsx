@@ -38,6 +38,7 @@ import {openClassicUI} from '@/config/ui-choice';
 import {useLiveMe, useMe, useMeQuery, usePatchUserSettings, useUserSettings} from '@/data/me';
 import {useProjects} from '@/data/projects';
 import {useAdminSettings, useLiveAdminSettings} from '@/data/settings';
+import {useBackButton} from '@/lib/back-button';
 import {linkIcon, linksIn} from '@/lib/custom-links';
 import {useAdminNavigation} from './admin-navigation';
 import {AnnouncementBanner} from './announcements';
@@ -51,6 +52,7 @@ export function Shell(): ReactNode {
   useLiveMe();
   useLiveAdminSettings();
   usePageTitle();
+  useBackButton();
   const {projectID} = useParams();
   const {pathname} = useLocation();
   const {data: me, isPending} = useMeQuery();

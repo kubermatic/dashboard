@@ -61,7 +61,8 @@ it('creates a cluster at EKS with credentials', async () => {
   await waitFor(() => expect(within(main).queryByText('Validating...')).not.toBeInTheDocument());
   await next(user);
 
-  await fill(user, await screen.findByRole('main'), /^Name/, 'my-cluster');
+  await within(main).findByLabelText(/^Name/);
+  await fill(user, main, /^Name/, 'my-cluster');
   await user.click(within(main).getByRole('combobox', {name: /^Kubernetes Version/}));
   await user.paste('1.32.0');
   await user.keyboard('{Escape}');

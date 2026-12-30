@@ -15,7 +15,7 @@
 import {DescriptionItem, DescriptionList} from '@kubermatic/ui-kit';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {useMutation, useQueryClient} from '@tanstack/react-query';
-import {useState, type ReactNode} from 'react';
+import type {ReactNode} from 'react';
 import {FormProvider, useForm, useWatch} from 'react-hook-form';
 import {useNavigate} from 'react-router';
 import {createExternalCluster, type Body} from '@/api/generated';
@@ -23,6 +23,7 @@ import {ProviderLogo} from '@/components/logos';
 import {useProjectId} from '@/data/projects';
 import {ProviderPicker} from '@/components/provider-picker';
 import {notify} from '@/lib/notify';
+import {useWizardStep} from '@/lib/wizard-step';
 import {CredentialsFields, useCredentials} from './credentials';
 import {externalClustersKey} from './data';
 import {AksDetails, EksDetails, GkeDetails} from './details-fields';
@@ -63,7 +64,7 @@ export function ExternalClusterWizardPage(): ReactNode {
   const projectId = useProjectId();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useWizardStep();
   const form = useForm<ClusterValues>({resolver: zodResolver(schema), defaultValues: NEW_CLUSTER, mode: 'onTouched'});
   const {control, trigger, getValues, reset, handleSubmit} = form;
   const [provider, credentials] = useWatch({control, name: ['provider', 'credentials']});

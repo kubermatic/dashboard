@@ -43,6 +43,7 @@ import {
   getExternalProvider,
   type Status,
 } from '@/lib/clusters';
+import {useTab} from '@/lib/tab';
 
 const MAX_ROWS = 10;
 
@@ -59,6 +60,7 @@ interface ClusterTabsProps {
 /** The first clusters of every kind, with a link to the complete list. */
 export function ClusterTabs({projectId, clusters, external}: ClusterTabsProps): ReactNode {
   const {enableExternalClusterImport} = useAdminSettings();
+  const tab = useTab(['clusters', ...(enableExternalClusterImport ? ['external', 'kubeone'] : [])]);
   const base = `/projects/${projectId}`;
   const shown = top(clusters.data?.clusters);
   const states = useClusterStates(projectId, shown);
@@ -81,7 +83,7 @@ export function ClusterTabs({projectId, clusters, external}: ClusterTabsProps): 
 
   return (
     <Section className="min-w-0">
-      <Tabs defaultValue="clusters">
+      <Tabs {...tab}>
         <ScrollTabsList>
           <TabsTab value="clusters">Clusters</TabsTab>
           {enableExternalClusterImport && (

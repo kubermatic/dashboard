@@ -20,6 +20,7 @@ import {ProviderLogo} from './logos';
 interface ProviderPickerProps<T extends string> {
   providers: readonly T[];
   value?: string;
+  /** Also called for the selected provider, so that a wizard can go on. */
   onChange: (provider: T) => void;
   label?: string;
   idOf?: (provider: T) => string;
@@ -45,7 +46,7 @@ export function ProviderPicker<T extends string>(props: ProviderPickerProps<T>):
             `km-provider-logo-${provider} h-14 min-w-0 px-3`,
             provider === value && 'border-primary ring-2 ring-primary',
           )}
-          onClick={() => provider !== value && onChange(provider)}
+          onClick={() => onChange(provider)}
         >
           {/* The Cypress tests click two levels above the ID. */}
           <span className="w-full">

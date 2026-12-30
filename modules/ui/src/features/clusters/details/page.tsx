@@ -38,6 +38,7 @@ import {useDatacenter, useSeedSettings} from '@/data/datacenters';
 import {useProjectId} from '@/data/projects';
 import {clusterStatus, deprecation, getProvider, isHealthy} from '@/lib/clusters';
 import {usePermission} from '@/lib/permissions';
+import {useTab} from '@/lib/tab';
 import {ClusterAddons} from '../addons/cluster-addons';
 import {ClusterApplications} from '../applications/cluster-applications';
 import {ClusterMla} from '../mla/cluster-mla';
@@ -159,9 +160,10 @@ function ClusterTabs({projectId, cluster, hasMla}: ClusterTabsProps): ReactNode 
     ...(KyvernoPolicies ? [{id: 'kyverno', label: 'Kyverno Policies', content: <KyvernoPolicies {...props} />}] : []),
     ...(hasMla ? [{id: 'mla', label: 'Monitoring, Logging & Alerting', content: <ClusterMla {...props} />}] : []),
   ];
+  const tab = useTab(tabs.map(({id}) => id));
 
   return (
-    <Tabs defaultValue="events" id="km-cluster-details-tab-card" className="min-w-0">
+    <Tabs {...tab} id="km-cluster-details-tab-card" className="min-w-0">
       <ScrollTabsList>
         {tabs.map(({id, label}) => (
           <TabsTab key={id} value={id}>

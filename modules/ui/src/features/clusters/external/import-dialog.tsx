@@ -136,7 +136,7 @@ export function ImportDialog({projectId, onClose}: {projectId: string; onClose: 
             label="Import from"
             providers={CLOUDS}
             value={provider}
-            onChange={name => form.reset({...NEW, provider: name})}
+            onChange={name => name !== provider && form.reset({...NEW, provider: name})}
           />
         </div>
         <div role="group" aria-label="Connect" className="flex flex-col gap-2">

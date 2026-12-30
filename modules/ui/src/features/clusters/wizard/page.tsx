@@ -19,6 +19,7 @@ import {useDatacenter, useDatacenters} from '@/data/datacenters';
 import {useProjectId} from '@/data/projects';
 import {getProvider, type Provider} from '@/lib/clusters';
 import {randomName} from '@/lib/random-name';
+import {useWizardStep} from '@/lib/wizard-step';
 import {ClusterForm} from './cluster-form';
 import {useClusterTemplate} from './data';
 import {ProviderStep, type Place} from './provider-step';
@@ -89,9 +90,9 @@ function Wizard({projectId, mode, template, cancelTo}: WizardProps): ReactNode {
   const datacenters = useDatacenters();
   const datacenter = useDatacenter(place?.datacenter);
   const steps = stepsFor(place?.provider, !!template);
-  const [step, setStep] = useState(steps[0]!.value);
-  const index = steps.findIndex(({value}) => value === step);
-  const go = (offset: number): void => setStep(steps[index + offset]!.value);
+  const [index, setIndex] = useWizardStep();
+  const step = steps[index]!.value;
+  const go = (offset: number): void => setIndex(index + offset);
 
   const content = useRef<HTMLDivElement>(null);
   const shownStep = useRef(step);
@@ -105,7 +106,12 @@ function Wizard({projectId, mode, template, cancelTo}: WizardProps): ReactNode {
 
   return (
     <div className="flex flex-col gap-6">
-      <Stepper steps={steps} value={step} onValueChange={setStep} className="overflow-x-auto pb-1" />
+      <Stepper
+        steps={steps}
+        value={step}
+        onValueChange={next => setIndex(steps.findIndex(({value}) => value === next))}
+        className="overflow-x-auto pb-1"
+      />
       <div
         ref={content}
         tabIndex={-1}

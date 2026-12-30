@@ -79,3 +79,12 @@ it('asks for the credentials when there are no presets for the provider', async 
   await user.click(screen.getByRole('button', {name: 'Next'}));
   expect(await within(main).findAllByText('Required')).toHaveLength(3);
 });
+
+it('goes on with the provider that is already selected', async () => {
+  const user = userEvent.setup();
+  openPage('/projects/p1/kubeone-wizard');
+  await user.click(await screen.findByRole('button', {name: 'Hetzner'}));
+  await user.click(await screen.findByRole('button', {name: 'Back'}));
+  await user.click(await screen.findByRole('button', {name: 'Hetzner', pressed: true}));
+  expect(await screen.findByLabelText(/^Manifest/)).toBeInTheDocument();
+});

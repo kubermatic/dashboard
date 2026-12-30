@@ -42,6 +42,7 @@ import {ProviderLogo} from '@/components/logos';
 import {ProviderPicker} from '@/components/provider-picker';
 import {useDatacenters} from '@/data/datacenters';
 import {useProjects} from '@/data/projects';
+import {useDialogBack} from '@/lib/back-button';
 import {deprecation, providerName} from '@/lib/clusters';
 import {notify} from '@/lib/notify';
 import {required, resourceName} from '@/lib/validation';
@@ -171,6 +172,8 @@ export function PresetWizard({mode, preset, onClose}: WizardProps): ReactNode {
       onClose();
     },
   });
+
+  useDialogBack(step > 0, () => !save.isPending && setStep(step - 1));
 
   const current = steps[step]!.value;
   const next = async (): Promise<void> => {

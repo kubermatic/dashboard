@@ -14,6 +14,7 @@
 
 import {screen, waitFor, within} from '@testing-library/react';
 import userEvent, {type UserEvent} from '@testing-library/user-event';
+import {act} from 'react';
 import {beforeEach, expect, it} from 'vitest';
 import type {ClusterTemplate, CreateClusterSpec} from '@/api/generated';
 import {fill} from '@/test/forms';
@@ -128,10 +129,13 @@ it('creates a cluster with all steps, and adds the SSH keys', async () => {
 
   // Going back keeps the entries.
   await user.click(screen.getByRole('button', {name: 'Back'}));
+  await step('Cluster');
   await user.click(screen.getByRole('button', {name: 'Back'}));
-  await user.click(screen.getByRole('button', {name: 'Next'}));
+  await screen.findByRole('button', {name: 'Hetzner'});
+  await next(user);
   expect(within(await step('Cluster')).getByLabelText(/^Name/)).toHaveValue(NAME);
   await next(user);
+  await step('Settings');
   await next(user);
 
   await fill(user, await step('Initial Nodes'), /^Name/, 'km-node-name-input-x');
@@ -145,6 +149,45 @@ it('creates a cluster with all steps, and adds the SSH keys', async () => {
   expect(created).toHaveLength(1);
   expect(withoutEmpty(created[0]!.body)).toEqual(withoutEmpty(recording('hetzner', 'full').body));
   await waitFor(() => expect(router.state.location.pathname).toBe('/projects/p1/clusters/c1'));
+});
+
+it('goes to the previous step with the back button of the browser, and keeps the entries', async () => {
+  const user = userEvent.setup();
+  const router = openPage('/projects/p1/clusters', {settings: SETTINGS});
+  await act(() => router.navigate('/projects/p1/wizard', {state: {mode: 'create-user-cluster'}}));
+  await fill(user, await start(user, 'Hetzner', /Hetzner \(DE\)/), /^Name/, NAME);
+  await next(user);
+  await step('Settings');
+
+  await act(() => router.navigate(-1));
+  expect(within(await step('Cluster')).getByLabelText(/^Name/)).toHaveValue(NAME);
+  // Only the button of the wizard goes forward, because it checks the entries.
+  await act(() => router.navigate(1));
+  expect(await step('Cluster')).toBeInTheDocument();
+  await next(user);
+  expect(await step('Settings')).toBeInTheDocument();
+
+  await act(() => router.navigate(-1));
+  await step('Cluster');
+  await act(() => router.navigate(-1));
+  expect(await screen.findByRole('button', {name: 'Hetzner'})).toBeInTheDocument();
+  expect(router.state.location.state).toEqual({mode: 'create-user-cluster'});
+  await act(() => router.navigate(-1));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/projects/p1/clusters'));
+});
+
+it('starts again at the first step when the user returns from another page', async () => {
+  const user = userEvent.setup();
+  const router = openPage('/projects/p1/wizard', {settings: SETTINGS});
+  await fill(user, await start(user, 'Hetzner', /Hetzner \(DE\)/), /^Name/, NAME);
+  await next(user);
+  await step('Settings');
+  await act(() => router.navigate('/projects/p1/members'));
+  await waitFor(() => expect(screen.queryByRole('group', {name: 'Settings'})).not.toBeInTheDocument());
+
+  await act(() => router.navigate(-1));
+  expect(await screen.findByRole('button', {name: 'Hetzner'})).toBeInTheDocument();
+  await waitFor(() => expect(router.state.location.state).toBeNull());
 });
 
 it('takes an error away as soon as the field is right', async () => {
