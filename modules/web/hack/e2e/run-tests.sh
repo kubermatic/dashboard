@@ -55,6 +55,8 @@ set +e
 npx cypress verify || true
 if [ $CYPRESS_MOCKS != "true" ]; then
   npm run e2e:local
+elif [ "${CYPRESS_NEW_UI:-}" == "true" ]; then
+  npm run e2e:mock:new-ui
 else
   npm run e2e:mock
 fi

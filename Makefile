@@ -133,3 +133,6 @@ ui-check:
 
 ui-test:
 	$(MAKE) -C modules/ui test
+
+ui-run-e2e-ci:
+	$(MAKE) -C modules/web run-e2e-ci-new-ui

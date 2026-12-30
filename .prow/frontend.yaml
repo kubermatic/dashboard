@@ -294,3 +294,31 @@ presubmits:
             limits:
               cpu: 2
               memory: 3Gi
+
+  # Optional, because the new UI is a prototype and must not block changes to the classic one.
+  - name: pre-dashboard-ui-integration-tests
+    run_if_changed: "modules/ui|modules/web/cypress|modules/web/hack/e2e/run-tests.sh|modules/web/package"
+    optional: true
+    decorate: true
+    clone_uri: "ssh://git@github.com/kubermatic/dashboard.git"
+    labels:
+      preset-minio: "true"
+    spec:
+      containers:
+        - image: quay.io/kubermatic/chrome-headless:v1.11.2
+          imagePullPolicy: Always
+          command:
+            - make
+            - ui-run-e2e-ci
+          resources:
+            requests:
+              memory: 6Gi
+              cpu: 4
+            limits:
+              memory: 8Gi
+              cpu: 4
+          env:
+            - name: NO_COLOR
+              value: "1"
+            - name: NODE_OPTIONS
+              value: "--max-old-space-size=6144"
