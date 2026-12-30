@@ -814,6 +814,7 @@ func TestCreatePreset(t *testing.T) {
 			},
 			ExpectedPreset: &kubermaticv1.Preset{
 				ObjectMeta: metav1.ObjectMeta{Name: "multi-preset"},
+				TypeMeta:   metav1.TypeMeta{Kind: "Preset", APIVersion: "kubermatic.k8c.io/v1"},
 				Spec: kubermaticv1.PresetSpec{
 					RequiredEmails: []string{"foobar.com"},
 					Hetzner: &kubermaticv1.Hetzner{
