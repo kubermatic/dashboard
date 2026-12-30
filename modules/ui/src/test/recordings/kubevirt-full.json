@@ -1,0 +1,208 @@
+{
+  "provider": "kubevirt",
+  "mode": "full",
+  "fields": [
+    {
+      "step": "cluster",
+      "label": "Name",
+      "value": "km-wizard-cluster-name-input-x"
+    },
+    {
+      "step": "settings",
+      "label": "Kubeconfig",
+      "value": "kubeconfig-x"
+    },
+    {
+      "step": "settings",
+      "label": "VPC",
+      "value": "production"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Name",
+      "value": "km-node-name-input-x"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Effect",
+      "value": "NoSchedule"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Subnet",
+      "value": "production (cidr-1)"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Ubuntu System Image",
+      "value": "22.04 - https://img.example.com/ubuntu-22.04"
+    }
+  ],
+  "lookups": [
+    ["/api/v2/providers/kubevirt/versions", {}],
+    ["/api/v2/providers/kubevirt/dc/dc-kubevirt/defaultcluster", {}],
+    ["/api/v2/projects/p1/providers/kubevirt/presets?datacenter=dc-kubevirt&disabled=false", {}],
+    [
+      "/api/v2/projects/p1/providers/kubevirt/storageclasses",
+      {
+        "datacentername": "dc-kubevirt",
+        "kubeconfig": "kubeconfig-x"
+      }
+    ],
+    [
+      "/api/v2/providers/kubevirt/dc/dc-kubevirt/images",
+      {
+        "kubeconfig": "kubeconfig-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/kubevirt/preferences",
+      {
+        "datacentername": "dc-kubevirt",
+        "kubeconfig": "kubeconfig-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/kubevirt/instancetypes",
+      {
+        "datacentername": "dc-kubevirt",
+        "kubeconfig": "kubeconfig-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/kubevirt/vpcs",
+      {
+        "kubeconfig": "kubeconfig-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/kubevirt/subnets",
+      {
+        "datacentername": "dc-kubevirt",
+        "storageclassname": "production",
+        "vpcname": "production",
+        "kubeconfig": "kubeconfig-x"
+      }
+    ]
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/api/v2/projects/p1/clusters",
+      "body": {
+        "cluster": {
+          "name": "km-wizard-cluster-name-input-x",
+          "labels": {},
+          "spec": {
+            "cloud": {
+              "kubevirt": {
+                "kubeconfig": "kubeconfig-x",
+                "nodePortsAllowedIPRanges": {
+                  "cidrBlocks": []
+                },
+                "vpcName": "production"
+              },
+              "dc": "dc-kubevirt",
+              "providerName": "kubevirt"
+            },
+            "version": "1.33.4",
+            "auditLogging": {
+              "enabled": false,
+              "policyPreset": "",
+              "webhookBackend": null
+            },
+            "opaIntegration": {
+              "enabled": false
+            },
+            "kyverno": {
+              "enabled": false
+            },
+            "kubernetesDashboard": {
+              "enabled": true
+            },
+            "kubelb": {
+              "enabled": false,
+              "useLoadBalancerClass": false,
+              "enableGatewayAPI": false
+            },
+            "disableCsiDriver": false,
+            "mla": {
+              "loggingEnabled": false,
+              "monitoringEnabled": false
+            },
+            "enableUserSSHKeyAgent": false,
+            "exposeStrategy": "NodePort",
+            "containerRuntime": "containerd",
+            "clusterNetwork": {
+              "ipFamily": "IPv4",
+              "proxyMode": "ebpf",
+              "pods": {
+                "cidrBlocks": ["172.25.0.0/16"]
+              },
+              "services": {
+                "cidrBlocks": ["10.240.16.0/20"]
+              },
+              "nodeCidrMaskSizeIPv4": 24,
+              "nodeLocalDNSCacheEnabled": true,
+              "konnectivityEnabled": true,
+              "nodeCidrMaskSizeIPv6": null,
+              "tunnelingAgentIP": null
+            },
+            "cniPlugin": {
+              "type": "cilium",
+              "version": "1.17.7"
+            },
+            "apiServerAllowedIPRanges": null,
+            "encryptionConfiguration": null,
+            "backupConfig": null,
+            "componentsOverride": null,
+            "admissionPlugins": [],
+            "useEventRateLimitAdmissionPlugin": false
+          },
+          "credential": null,
+          "annotations": null
+        },
+        "nodeDeployment": {
+          "name": "km-node-name-input-x",
+          "annotations": {
+            "k8c.io/operating-system-profile": "osp-ubuntu"
+          },
+          "labels": {},
+          "spec": {
+            "template": {
+              "cloud": {
+                "kubevirt": {
+                  "cpus": "2",
+                  "memory": "4000M",
+                  "primaryDiskStorageClassName": "production",
+                  "primaryDiskSize": "25G",
+                  "nodeAffinityPreset": {
+                    "Type": "",
+                    "Key": "",
+                    "Values": []
+                  },
+                  "topologySpreadConstraints": [],
+                  "subnet": "production",
+                  "primaryDiskOSImage": "https://img.example.com/ubuntu-22.04"
+                }
+              },
+              "annotations": {},
+              "labels": {},
+              "operatingSystem": {
+                "ubuntu": {
+                  "distUpgradeOnBoot": false
+                }
+              },
+              "taints": []
+            },
+            "replicas": 1,
+            "dynamicConfig": false,
+            "minReplicas": null,
+            "maxReplicas": null
+          }
+        },
+        "applications": []
+      }
+    }
+  ]
+}

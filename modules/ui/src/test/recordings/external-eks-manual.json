@@ -1,0 +1,127 @@
+{
+  "provider": "eks",
+  "mode": "manual",
+  "fields": [
+    {
+      "step": "settings",
+      "label": "Access Key ID",
+      "value": "key-x"
+    },
+    {
+      "step": "settings",
+      "label": "Secret Access Key",
+      "value": "secret-x"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Name",
+      "value": "my-cluster"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Kubernetes Version",
+      "value": "1.32.0"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Cluster Service Roles",
+      "value": "eks-role"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Security Groups",
+      "value": "sg-1"
+    }
+  ],
+  "lookups": [
+    ["/api/v2/projects/p1/providers/eks/presets?disabled=false", {}],
+    [
+      "/api/v2/projects/p1/providers/eks/regions",
+      {
+        "secretaccesskey": "secret-x",
+        "accesskeyid": "key-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/eks/validatecredentials",
+      {
+        "assumeroleexternalid": "",
+        "secretaccesskey": "secret-x",
+        "assumerolearn": "",
+        "region": "eu-central-1",
+        "accesskeyid": "key-x"
+      }
+    ],
+    ["/api/v2/projects/p1/providers/eks/versions", {}],
+    [
+      "/api/v2/projects/p1/providers/eks/clusterroles",
+      {
+        "secretaccesskey": "secret-x",
+        "region": "eu-central-1",
+        "accesskeyid": "key-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/eks/vpcs",
+      {
+        "secretaccesskey": "secret-x",
+        "region": "eu-central-1",
+        "accesskeyid": "key-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/eks/subnets",
+      {
+        "vpcid": "vpc-1",
+        "secretaccesskey": "secret-x",
+        "region": "eu-central-1",
+        "accesskeyid": "key-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/eks/securitygroups",
+      {
+        "vpcid": "vpc-1",
+        "secretaccesskey": "secret-x",
+        "region": "eu-central-1",
+        "accesskeyid": "key-x"
+      }
+    ]
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/api/v2/projects/p1/kubernetes/clusters",
+      "headers": {
+        "secretaccesskey": "secret-x",
+        "region": "eu-central-1",
+        "accesskeyid": "key-x"
+      },
+      "body": {
+        "name": "my-cluster",
+        "cloud": {
+          "eks": {
+            "name": "my-cluster",
+            "accessKeyID": "key-x",
+            "secretAccessKey": "secret-x",
+            "region": "eu-central-1",
+            "assumeRoleARN": "",
+            "assumeRoleExternalID": ""
+          }
+        },
+        "spec": {
+          "eksclusterSpec": {
+            "roleArn": "arn:aws:iam::1:role/eks-role",
+            "version": "1.32",
+            "vpcConfigRequest": {
+              "vpcId": "vpc-1",
+              "subnetIds": ["subnet-1", "subnet-2"],
+              "securityGroupIds": ["sg-1"]
+            }
+          },
+          "version": "1.32"
+        }
+      }
+    }
+  ]
+}

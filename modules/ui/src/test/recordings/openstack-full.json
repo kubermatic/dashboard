@@ -1,0 +1,277 @@
+{
+  "provider": "openstack",
+  "mode": "full",
+  "fields": [
+    {
+      "step": "cluster",
+      "label": "Name",
+      "value": "km-wizard-cluster-name-input-x"
+    },
+    {
+      "step": "settings",
+      "label": "Domain",
+      "value": "domain-x"
+    },
+    {
+      "step": "settings",
+      "label": "Username",
+      "value": "username-x"
+    },
+    {
+      "step": "settings",
+      "label": "Password",
+      "value": "password-x"
+    },
+    {
+      "step": "settings",
+      "label": "No Projects Available",
+      "value": "project-x"
+    },
+    {
+      "step": "settings",
+      "label": "Project ID",
+      "value": "projectid-x"
+    },
+    {
+      "step": "settings",
+      "label": "Security Group",
+      "value": "production"
+    },
+    {
+      "step": "settings",
+      "label": "Network",
+      "value": "staging"
+    },
+    {
+      "step": "settings",
+      "label": "Floating IP Pool",
+      "value": "production"
+    },
+    {
+      "step": "settings",
+      "label": "IPv4 Subnet ID",
+      "value": "staging (id2)"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Name",
+      "value": "km-node-name-input-x"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Effect",
+      "value": "NoSchedule"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Availability Zone",
+      "value": "production"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Server Group",
+      "value": "production"
+    }
+  ],
+  "lookups": [
+    ["/api/v2/providers/openstack/versions", {}],
+    ["/api/v2/providers/openstack/dc/dc-openstack/defaultcluster", {}],
+    ["/api/v2/projects/p1/providers/openstack/presets?datacenter=dc-openstack&disabled=false", {}],
+    [
+      "/api/v2/projects/p1/providers/openstack/tenants",
+      {
+        "domain": "domain-x",
+        "username": "username-x",
+        "password": "password-x",
+        "datacentername": "dc-openstack"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/openstack/securitygroups",
+      {
+        "domain": "domain-x",
+        "openstackprojectid": "projectid-x",
+        "username": "username-x",
+        "password": "password-x",
+        "datacentername": "dc-openstack"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/openstack/networks",
+      {
+        "domain": "domain-x",
+        "openstackprojectid": "projectid-x",
+        "username": "username-x",
+        "password": "password-x",
+        "datacentername": "dc-openstack"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/openstack/sizes",
+      {
+        "domain": "domain-x",
+        "openstackprojectid": "projectid-x",
+        "username": "username-x",
+        "password": "password-x",
+        "datacentername": "dc-openstack"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/openstack/servergroups",
+      {
+        "domain": "domain-x",
+        "openstackprojectid": "projectid-x",
+        "username": "username-x",
+        "password": "password-x",
+        "datacentername": "dc-openstack"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/openstack/availabilityzones",
+      {
+        "domain": "domain-x",
+        "openstackprojectid": "projectid-x",
+        "username": "username-x",
+        "password": "password-x",
+        "datacentername": "dc-openstack"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/openstack/subnets?network_id=staging",
+      {
+        "domain": "domain-x",
+        "openstackprojectid": "projectid-x",
+        "username": "username-x",
+        "password": "password-x",
+        "datacentername": "dc-openstack"
+      }
+    ]
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/api/v2/projects/p1/clusters",
+      "body": {
+        "cluster": {
+          "name": "km-wizard-cluster-name-input-x",
+          "labels": {},
+          "spec": {
+            "cloud": {
+              "openstack": {
+                "domain": "domain-x",
+                "username": "username-x",
+                "password": "password-x",
+                "project": "",
+                "projectID": "projectid-x",
+                "nodePortsAllowedIPRanges": {
+                  "cidrBlocks": []
+                },
+                "enableIngressHostname": null,
+                "ingressHostnameSuffix": null,
+                "loadBalancerClasses": null,
+                "securityGroups": "production",
+                "network": "staging",
+                "floatingIPPool": "production",
+                "subnetID": "id2"
+              },
+              "dc": "dc-openstack",
+              "providerName": "openstack"
+            },
+            "version": "1.33.4",
+            "auditLogging": {
+              "enabled": false,
+              "policyPreset": "",
+              "webhookBackend": null
+            },
+            "opaIntegration": {
+              "enabled": false
+            },
+            "kyverno": {
+              "enabled": false
+            },
+            "kubernetesDashboard": {
+              "enabled": true
+            },
+            "kubelb": {
+              "enabled": false,
+              "useLoadBalancerClass": false,
+              "enableGatewayAPI": false
+            },
+            "disableCsiDriver": false,
+            "mla": {
+              "loggingEnabled": false,
+              "monitoringEnabled": false
+            },
+            "enableUserSSHKeyAgent": false,
+            "exposeStrategy": "NodePort",
+            "containerRuntime": "containerd",
+            "clusterNetwork": {
+              "ipFamily": "IPv4",
+              "proxyMode": "ebpf",
+              "pods": {
+                "cidrBlocks": ["172.25.0.0/16"]
+              },
+              "services": {
+                "cidrBlocks": ["10.240.16.0/20"]
+              },
+              "nodeCidrMaskSizeIPv4": 24,
+              "nodeLocalDNSCacheEnabled": true,
+              "konnectivityEnabled": true,
+              "nodeCidrMaskSizeIPv6": null,
+              "tunnelingAgentIP": null
+            },
+            "cniPlugin": {
+              "type": "cilium",
+              "version": "1.17.7"
+            },
+            "apiServerAllowedIPRanges": null,
+            "encryptionConfiguration": null,
+            "backupConfig": null,
+            "componentsOverride": null,
+            "admissionPlugins": [],
+            "useEventRateLimitAdmissionPlugin": false
+          },
+          "credential": null,
+          "annotations": null
+        },
+        "nodeDeployment": {
+          "name": "km-node-name-input-x",
+          "annotations": {
+            "k8c.io/operating-system-profile": "osp-ubuntu"
+          },
+          "spec": {
+            "template": {
+              "cloud": {
+                "openstack": {
+                  "image": "ubuntu-22.04",
+                  "useFloatingIP": false,
+                  "diskSize": null,
+                  "instanceReadyCheckPeriod": "5s",
+                  "instanceReadyCheckTimeout": "120s",
+                  "serverGroup": "id1",
+                  "configDrive": false,
+                  "tags": {},
+                  "flavor": "slug-1",
+                  "availabilityZone": "production"
+                }
+              },
+              "annotations": {},
+              "labels": {},
+              "operatingSystem": {
+                "ubuntu": {
+                  "distUpgradeOnBoot": false
+                }
+              },
+              "taints": []
+            },
+            "replicas": 1,
+            "dynamicConfig": false,
+            "minReplicas": null,
+            "maxReplicas": null
+          }
+        },
+        "applications": []
+      }
+    }
+  ]
+}

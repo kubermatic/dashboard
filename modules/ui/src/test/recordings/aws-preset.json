@@ -1,0 +1,155 @@
+{
+  "provider": "aws",
+  "mode": "preset",
+  "fields": [
+    {
+      "step": "cluster",
+      "label": "Name",
+      "value": "km-wizard-cluster-name-input-x"
+    }
+  ],
+  "lookups": [
+    ["/api/v2/providers/aws/versions", {}],
+    ["/api/v2/providers/aws/dc/dc-aws/defaultcluster", {}],
+    ["/api/v2/projects/p1/providers/aws/presets?datacenter=dc-aws&disabled=false", {}],
+    [
+      "/api/v2/projects/p1/providers/aws/sizes",
+      {
+        "region": "eu-central-1"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/aws/dc-aws/subnets",
+      {
+        "credential": "my-preset",
+        "datacentername": "dc-aws"
+      }
+    ]
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/api/v2/projects/p1/clusters",
+      "body": {
+        "cluster": {
+          "name": "km-wizard-cluster-name-input-x",
+          "labels": {},
+          "spec": {
+            "cloud": {
+              "aws": {
+                "nodePortsAllowedIPRanges": {
+                  "cidrBlocks": []
+                },
+                "vpcID": null,
+                "securityGroupID": "",
+                "accessKeyID": null,
+                "secretAccessKey": null,
+                "assumeRoleARN": null,
+                "assumeRoleExternalID": null,
+                "instanceProfileName": "",
+                "roleARN": "",
+                "routeTableID": ""
+              },
+              "dc": "dc-aws",
+              "providerName": "aws"
+            },
+            "version": "1.33.4",
+            "auditLogging": {
+              "enabled": false,
+              "policyPreset": "",
+              "webhookBackend": null
+            },
+            "opaIntegration": {
+              "enabled": false
+            },
+            "kyverno": {
+              "enabled": false
+            },
+            "kubernetesDashboard": {
+              "enabled": true
+            },
+            "kubelb": {
+              "enabled": false,
+              "useLoadBalancerClass": false,
+              "enableGatewayAPI": false
+            },
+            "disableCsiDriver": false,
+            "mla": {
+              "loggingEnabled": false,
+              "monitoringEnabled": false
+            },
+            "enableUserSSHKeyAgent": false,
+            "exposeStrategy": "NodePort",
+            "containerRuntime": "containerd",
+            "clusterNetwork": {
+              "ipFamily": "IPv4",
+              "proxyMode": "ebpf",
+              "pods": {
+                "cidrBlocks": ["172.25.0.0/16"]
+              },
+              "services": {
+                "cidrBlocks": ["10.240.16.0/20"]
+              },
+              "nodeCidrMaskSizeIPv4": 24,
+              "nodeLocalDNSCacheEnabled": true,
+              "konnectivityEnabled": true,
+              "nodeCidrMaskSizeIPv6": null,
+              "tunnelingAgentIP": null
+            },
+            "cniPlugin": {
+              "type": "cilium",
+              "version": "1.17.7"
+            },
+            "apiServerAllowedIPRanges": null,
+            "encryptionConfiguration": null,
+            "backupConfig": null,
+            "componentsOverride": null,
+            "admissionPlugins": [],
+            "useEventRateLimitAdmissionPlugin": false
+          },
+          "credential": "my-preset",
+          "annotations": null
+        },
+        "nodeDeployment": {
+          "name": null,
+          "annotations": {
+            "k8c.io/operating-system-profile": "osp-ubuntu"
+          },
+          "spec": {
+            "template": {
+              "cloud": {
+                "aws": {
+                  "diskSize": 25,
+                  "ami": "",
+                  "volumeType": "standard",
+                  "assignPublicIP": false,
+                  "isSpotInstance": false,
+                  "spotInstanceMaxPrice": "",
+                  "spotInstancePersistentRequest": false,
+                  "ebsVolumeEncrypted": false,
+                  "tags": {},
+                  "subnetID": "id1",
+                  "availabilityZone": "availability_zone-1",
+                  "instanceType": "production"
+                }
+              },
+              "annotations": {},
+              "taints": [],
+              "labels": {},
+              "operatingSystem": {
+                "ubuntu": {
+                  "distUpgradeOnBoot": false
+                }
+              }
+            },
+            "replicas": 1,
+            "dynamicConfig": false,
+            "minReplicas": null,
+            "maxReplicas": null
+          }
+        },
+        "applications": []
+      }
+    }
+  ]
+}

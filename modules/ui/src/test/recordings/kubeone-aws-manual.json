@@ -1,0 +1,56 @@
+{
+  "provider": "aws",
+  "mode": "manual",
+  "fields": [
+    {
+      "step": "cluster",
+      "label": "Manifest",
+      "value": "apiVersion: kubeone.k8c.io/v1beta2"
+    },
+    {
+      "step": "cluster",
+      "label": "Private SSH Key",
+      "value": "-----BEGIN KEY-----\nabc\n-----END KEY-----"
+    },
+    {
+      "step": "cluster",
+      "label": "Passphrase",
+      "value": "phrase-x"
+    },
+    {
+      "step": "credentials",
+      "label": "Access Key ID",
+      "value": "key-x"
+    },
+    {
+      "step": "credentials",
+      "label": "Secret Access Key",
+      "value": "secret-x"
+    }
+  ],
+  "lookups": [["/api/v2/projects/p1/providers/aws/presets?disabled=false", {}]],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/api/v2/projects/p1/kubernetes/clusters",
+      "headers": {},
+      "body": {
+        "cloud": {
+          "kubeOne": {
+            "sshKey": {
+              "passphrase": "phrase-x",
+              "privateKey": "LS0tLS1CRUdJTiBLRVktLS0tLQphYmMKLS0tLS1FTkQgS0VZLS0tLS0="
+            },
+            "cloudSpec": {
+              "aws": {
+                "accessKeyID": "key-x",
+                "secretAccessKey": "secret-x"
+              }
+            },
+            "manifest": "YXBpVmVyc2lvbjoga3ViZW9uZS5rOGMuaW8vdjFiZXRhMg=="
+          }
+        }
+      }
+    }
+  ]
+}

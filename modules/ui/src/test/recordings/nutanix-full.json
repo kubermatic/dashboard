@@ -1,0 +1,240 @@
+{
+  "provider": "nutanix",
+  "mode": "full",
+  "fields": [
+    {
+      "step": "cluster",
+      "label": "Name",
+      "value": "km-wizard-cluster-name-input-x"
+    },
+    {
+      "step": "settings",
+      "label": "Username",
+      "value": "username-x"
+    },
+    {
+      "step": "settings",
+      "label": "Password",
+      "value": "password-x"
+    },
+    {
+      "step": "settings",
+      "label": "Proxy URL",
+      "value": "https://e.example.com"
+    },
+    {
+      "step": "settings",
+      "label": "Username",
+      "value": "prismelementusername-x"
+    },
+    {
+      "step": "settings",
+      "label": "Password",
+      "value": "prismelementpassword-x"
+    },
+    {
+      "step": "settings",
+      "label": "Endpoint",
+      "value": "https://e.example.com"
+    },
+    {
+      "step": "settings",
+      "label": "Port",
+      "value": "2"
+    },
+    {
+      "step": "settings",
+      "label": "Project",
+      "value": "production"
+    },
+    {
+      "step": "settings",
+      "label": "Storage Container",
+      "value": "storagecontainer-x"
+    },
+    {
+      "step": "settings",
+      "label": "Fstype",
+      "value": "xfs"
+    },
+    {
+      "step": "settings",
+      "label": "Cluster",
+      "value": "production"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Name",
+      "value": "km-node-name-input-x"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Effect",
+      "value": "NoSchedule"
+    }
+  ],
+  "lookups": [
+    ["/api/v2/providers/nutanix/versions", {}],
+    ["/api/v2/providers/nutanix/dc/dc-nutanix/defaultcluster", {}],
+    ["/api/v2/projects/p1/providers/nutanix/presets?datacenter=dc-nutanix&disabled=false", {}],
+    [
+      "/api/v2/projects/p1/providers/nutanix/dc-nutanix/clusters",
+      {
+        "nutanixproxyurl": "https://e.example.com",
+        "nutanixusername": "username-x",
+        "nutanixpassword": "password-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/nutanix/dc-nutanix/categories",
+      {
+        "nutanixproxyurl": "https://e.example.com",
+        "nutanixusername": "username-x",
+        "nutanixpassword": "password-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/nutanix/dc-nutanix/projects",
+      {
+        "nutanixproxyurl": "https://e.example.com",
+        "nutanixusername": "username-x",
+        "nutanixpassword": "password-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/nutanix/dc-nutanix/subnets",
+      {
+        "nutanixcluster": "production",
+        "nutanixusername": "username-x",
+        "nutanixproxyurl": "https://e.example.com",
+        "nutanixproject": "production",
+        "nutanixpassword": "password-x"
+      }
+    ]
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/api/v2/projects/p1/clusters",
+      "body": {
+        "cluster": {
+          "name": "km-wizard-cluster-name-input-x",
+          "labels": {},
+          "spec": {
+            "cloud": {
+              "nutanix": {
+                "username": "username-x",
+                "password": "password-x",
+                "proxyURL": "https://e.example.com",
+                "csi": {
+                  "username": "prismelementusername-x",
+                  "password": "prismelementpassword-x",
+                  "endpoint": "https://e.example.com",
+                  "port": 2,
+                  "storageContainer": "storagecontainer-x",
+                  "fstype": "xfs"
+                },
+                "nodePortsAllowedIPRanges": {
+                  "cidrBlocks": []
+                },
+                "clusterName": "production",
+                "projectName": "production"
+              },
+              "dc": "dc-nutanix",
+              "providerName": "nutanix"
+            },
+            "version": "1.33.4",
+            "auditLogging": {
+              "enabled": false,
+              "policyPreset": "",
+              "webhookBackend": null
+            },
+            "opaIntegration": {
+              "enabled": false
+            },
+            "kyverno": {
+              "enabled": false
+            },
+            "kubernetesDashboard": {
+              "enabled": true
+            },
+            "kubelb": {
+              "enabled": false,
+              "useLoadBalancerClass": false,
+              "enableGatewayAPI": false
+            },
+            "disableCsiDriver": false,
+            "mla": {
+              "loggingEnabled": false,
+              "monitoringEnabled": false
+            },
+            "enableUserSSHKeyAgent": false,
+            "exposeStrategy": "NodePort",
+            "containerRuntime": "containerd",
+            "clusterNetwork": {
+              "ipFamily": "IPv4",
+              "proxyMode": "ebpf",
+              "pods": {
+                "cidrBlocks": ["172.25.0.0/16"]
+              },
+              "services": {
+                "cidrBlocks": ["10.240.16.0/20"]
+              },
+              "nodeCidrMaskSizeIPv4": 24,
+              "nodeLocalDNSCacheEnabled": true,
+              "konnectivityEnabled": true,
+              "nodeCidrMaskSizeIPv6": null,
+              "tunnelingAgentIP": null
+            },
+            "cniPlugin": {
+              "type": "cilium",
+              "version": "1.17.7"
+            },
+            "apiServerAllowedIPRanges": null,
+            "encryptionConfiguration": null,
+            "backupConfig": null,
+            "componentsOverride": null,
+            "admissionPlugins": [],
+            "useEventRateLimitAdmissionPlugin": false
+          },
+          "credential": null,
+          "annotations": null
+        },
+        "nodeDeployment": {
+          "name": "km-node-name-input-x",
+          "annotations": {
+            "k8c.io/operating-system-profile": "osp-ubuntu"
+          },
+          "spec": {
+            "template": {
+              "cloud": {
+                "nutanix": {
+                  "imageName": "ubuntu-22.04",
+                  "cpus": 2,
+                  "cpuCores": 1,
+                  "cpuPassthrough": false,
+                  "memoryMB": 2048,
+                  "diskSize": 20,
+                  "subnetName": "production"
+                }
+              },
+              "annotations": {},
+              "labels": {},
+              "operatingSystem": {
+                "ubuntu": {
+                  "distUpgradeOnBoot": false
+                }
+              },
+              "taints": []
+            },
+            "replicas": 1,
+            "dynamicConfig": false,
+            "minReplicas": null,
+            "maxReplicas": null
+          }
+        },
+        "applications": []
+      }
+    }
+  ]
+}

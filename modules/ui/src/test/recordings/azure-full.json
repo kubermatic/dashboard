@@ -1,0 +1,275 @@
+{
+  "provider": "azure",
+  "mode": "full",
+  "fields": [
+    {
+      "step": "cluster",
+      "label": "Name",
+      "value": "km-wizard-cluster-name-input-x"
+    },
+    {
+      "step": "settings",
+      "label": "Client ID",
+      "value": "clientid-x"
+    },
+    {
+      "step": "settings",
+      "label": "Client Secret",
+      "value": "clientsecret-x"
+    },
+    {
+      "step": "settings",
+      "label": "Tenant ID",
+      "value": "tenantid-x"
+    },
+    {
+      "step": "settings",
+      "label": "Subscription ID",
+      "value": "subscriptionid-x"
+    },
+    {
+      "step": "settings",
+      "label": "LoadBalancer SKU",
+      "value": "standard"
+    },
+    {
+      "step": "settings",
+      "label": "Resource Group",
+      "value": "resource-group-x"
+    },
+    {
+      "step": "settings",
+      "label": "VNet Resource Group",
+      "value": "vnet-resource-group-x"
+    },
+    {
+      "step": "settings",
+      "label": "Route Table",
+      "value": "route-table-x"
+    },
+    {
+      "step": "settings",
+      "label": "Security Group",
+      "value": "security-group-x"
+    },
+    {
+      "step": "settings",
+      "label": "VNet",
+      "value": "virtualNetworks-1"
+    },
+    {
+      "step": "settings",
+      "label": "Subnet",
+      "value": "subnet-x"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Name",
+      "value": "km-node-name-input-x"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Effect",
+      "value": "NoSchedule"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Image ID",
+      "value": "image-id-x"
+    }
+  ],
+  "lookups": [
+    ["/api/v2/providers/azure/versions", {}],
+    ["/api/v2/providers/azure/dc/dc-azure/defaultcluster", {}],
+    ["/api/v2/projects/p1/providers/azure/presets?datacenter=dc-azure&disabled=false", {}],
+    [
+      "/api/v2/projects/p1/providers/azure/sizes",
+      {
+        "clientsecret": "clientsecret-x",
+        "location": "westeurope",
+        "tenantid": "tenantid-x",
+        "clientid": "clientid-x",
+        "subscriptionid": "subscriptionid-x",
+        "datacentername": "dc-azure"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/azure/resourcegroups",
+      {
+        "clientsecret": "clientsecret-x",
+        "location": "westeurope",
+        "tenantid": "tenantid-x",
+        "clientid": "clientid-x",
+        "subscriptionid": "subscriptionid-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/azure/securitygroups",
+      {
+        "clientsecret": "clientsecret-x",
+        "location": "westeurope",
+        "tenantid": "tenantid-x",
+        "clientid": "clientid-x",
+        "resourcegroup": "vnet-resource-group-x",
+        "subscriptionid": "subscriptionid-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/azure/vnets",
+      {
+        "clientsecret": "clientsecret-x",
+        "location": "westeurope",
+        "tenantid": "tenantid-x",
+        "clientid": "clientid-x",
+        "resourcegroup": "vnet-resource-group-x",
+        "subscriptionid": "subscriptionid-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/azure/routetables",
+      {
+        "clientsecret": "clientsecret-x",
+        "location": "westeurope",
+        "tenantid": "tenantid-x",
+        "clientid": "clientid-x",
+        "resourcegroup": "vnet-resource-group-x",
+        "subscriptionid": "subscriptionid-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/azure/subnets",
+      {
+        "clientsecret": "clientsecret-x",
+        "virtualnetwork": "virtualNetworks-1",
+        "tenantid": "tenantid-x",
+        "clientid": "clientid-x",
+        "resourcegroup": "vnet-resource-group-x",
+        "subscriptionid": "subscriptionid-x"
+      }
+    ]
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/api/v2/projects/p1/clusters",
+      "body": {
+        "cluster": {
+          "name": "km-wizard-cluster-name-input-x",
+          "labels": {},
+          "spec": {
+            "cloud": {
+              "azure": {
+                "clientID": "clientid-x",
+                "clientSecret": "clientsecret-x",
+                "tenantID": "tenantid-x",
+                "subscriptionID": "subscriptionid-x",
+                "loadBalancerSKU": "standard",
+                "assignAvailabilitySet": true,
+                "nodePortsAllowedIPRanges": {
+                  "cidrBlocks": []
+                },
+                "subnet": "subnet-x",
+                "vnet": "virtualNetworks-1",
+                "securityGroup": "security-group-x",
+                "routeTable": "route-table-x",
+                "resourceGroup": "resource-group-x",
+                "vnetResourceGroup": "vnet-resource-group-x"
+              },
+              "dc": "dc-azure",
+              "providerName": "azure"
+            },
+            "version": "1.33.4",
+            "auditLogging": {
+              "enabled": false,
+              "policyPreset": "",
+              "webhookBackend": null
+            },
+            "opaIntegration": {
+              "enabled": false
+            },
+            "kyverno": {
+              "enabled": false
+            },
+            "kubernetesDashboard": {
+              "enabled": true
+            },
+            "kubelb": {
+              "enabled": false,
+              "useLoadBalancerClass": false,
+              "enableGatewayAPI": false
+            },
+            "disableCsiDriver": false,
+            "mla": {
+              "loggingEnabled": false,
+              "monitoringEnabled": false
+            },
+            "enableUserSSHKeyAgent": false,
+            "exposeStrategy": "NodePort",
+            "containerRuntime": "containerd",
+            "clusterNetwork": {
+              "ipFamily": "IPv4",
+              "proxyMode": "ebpf",
+              "pods": {
+                "cidrBlocks": ["172.25.0.0/16"]
+              },
+              "services": {
+                "cidrBlocks": ["10.240.16.0/20"]
+              },
+              "nodeCidrMaskSizeIPv4": 24,
+              "nodeLocalDNSCacheEnabled": true,
+              "konnectivityEnabled": true,
+              "nodeCidrMaskSizeIPv6": null,
+              "tunnelingAgentIP": null
+            },
+            "cniPlugin": {
+              "type": "cilium",
+              "version": "1.17.7"
+            },
+            "apiServerAllowedIPRanges": null,
+            "encryptionConfiguration": null,
+            "backupConfig": null,
+            "componentsOverride": null,
+            "admissionPlugins": [],
+            "useEventRateLimitAdmissionPlugin": false
+          },
+          "credential": null,
+          "annotations": null
+        },
+        "nodeDeployment": {
+          "name": "km-node-name-input-x",
+          "annotations": {
+            "k8c.io/operating-system-profile": "osp-ubuntu"
+          },
+          "spec": {
+            "template": {
+              "cloud": {
+                "azure": {
+                  "imageID": "image-id-x",
+                  "osDiskSize": 30,
+                  "dataDiskSize": 0,
+                  "assignPublicIP": false,
+                  "enableAcceleratedNetworking": false,
+                  "tags": {},
+                  "size": "production"
+                }
+              },
+              "annotations": {},
+              "labels": {},
+              "operatingSystem": {
+                "ubuntu": {
+                  "distUpgradeOnBoot": false
+                }
+              },
+              "taints": []
+            },
+            "replicas": 1,
+            "dynamicConfig": false,
+            "minReplicas": null,
+            "maxReplicas": null
+          }
+        },
+        "applications": []
+      }
+    }
+  ]
+}

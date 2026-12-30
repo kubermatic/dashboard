@@ -1,0 +1,210 @@
+{
+  "hetznerAdd": {
+    "name": null,
+    "annotations": {
+      "k8c.io/operating-system-profile": "osp-ubuntu"
+    },
+    "labels": {},
+    "spec": {
+      "template": {
+        "cloud": {
+          "hetzner": {
+            "type": "cx22",
+            "network": "net-1"
+          }
+        },
+        "versions": {
+          "kubelet": "1.33.4"
+        },
+        "annotations": {},
+        "taints": [],
+        "labels": {},
+        "operatingSystem": {
+          "ubuntu": {
+            "distUpgradeOnBoot": false
+          }
+        }
+      },
+      "replicas": 2,
+      "dynamicConfig": false,
+      "minReplicas": null,
+      "maxReplicas": null
+    }
+  },
+  "hetznerEdit": {
+    "annotations": {
+      "k8c.io/operating-system-profile": "osp-ubuntu",
+      "kubermatic.io/hidden": "h",
+      "kubermatic.io/protected": "p",
+      "old": "x"
+    },
+    "labels": {
+      "app": "shop"
+    },
+    "spec": {
+      "replicas": 5,
+      "template": {
+        "cloud": {
+          "hetzner": {
+            "type": "cx22",
+            "network": "net-1"
+          }
+        },
+        "operatingSystem": {
+          "ubuntu": {
+            "distUpgradeOnBoot": true
+          },
+          "flatcar": null,
+          "rockylinux": null,
+          "amzn2": null
+        },
+        "versions": {
+          "kubelet": "1.32.8"
+        },
+        "network": {
+          "cidr": "",
+          "gateway": "",
+          "dns": {
+            "servers": null
+          }
+        },
+        "annotations": {
+          "note": "a",
+          "gone": "b"
+        },
+        "taints": [
+          {
+            "key": "k1",
+            "value": "v1",
+            "effect": "NoSchedule"
+          }
+        ],
+        "labels": {
+          "tier": "web",
+          "drop": "c"
+        }
+      },
+      "dynamicConfig": false,
+      "minReplicas": 1,
+      "maxReplicas": 5
+    }
+  },
+  "awsAdd": {
+    "name": "pool-2",
+    "annotations": {
+      "owner": "kim",
+      "k8c.io/operating-system-profile": "osp-ubuntu"
+    },
+    "labels": {},
+    "spec": {
+      "template": {
+        "cloud": {
+          "aws": {
+            "instanceType": "production",
+            "diskSize": 25,
+            "volumeType": "standard",
+            "ami": "",
+            "subnetID": "id1",
+            "availabilityZone": "availability_zone-1",
+            "assignPublicIP": false,
+            "isSpotInstance": false,
+            "spotInstanceMaxPrice": "",
+            "spotInstancePersistentRequest": false,
+            "ebsVolumeEncrypted": false,
+            "tags": {}
+          }
+        },
+        "versions": {
+          "kubelet": "1.33.4"
+        },
+        "operatingSystem": {
+          "ubuntu": {
+            "distUpgradeOnBoot": false
+          }
+        },
+        "labels": {
+          "tier": "db"
+        },
+        "annotations": {
+          "note": "a"
+        },
+        "taints": [
+          {
+            "key": "k",
+            "value": "v",
+            "effect": "NoSchedule"
+          }
+        ]
+      },
+      "replicas": 4,
+      "dynamicConfig": false,
+      "minReplicas": null,
+      "maxReplicas": null
+    }
+  },
+  "awsEdit": {
+    "annotations": {
+      "k8c.io/operating-system-profile": "osp-flatcar",
+      "kubermatic.io/hidden": "h",
+      "kubermatic.io/protected": "p",
+      "old": "x"
+    },
+    "labels": {
+      "app": "shop"
+    },
+    "spec": {
+      "replicas": 5,
+      "template": {
+        "cloud": {
+          "aws": {
+            "instanceType": "production",
+            "diskSize": 30,
+            "volumeType": "gp3",
+            "ami": "ami-1",
+            "subnetID": "id1",
+            "availabilityZone": "availability_zone-1",
+            "assignPublicIP": true,
+            "isSpotInstance": false,
+            "ebsVolumeEncrypted": true,
+            "spotInstanceMaxPrice": "",
+            "spotInstancePersistentRequest": false,
+            "tags": {
+              "team": "shop"
+            }
+          }
+        },
+        "versions": {
+          "kubelet": "1.32.8"
+        },
+        "operatingSystem": {
+          "flatcar": {
+            "disableAutoUpdate": false
+          },
+          "ubuntu": null,
+          "rockylinux": null,
+          "amzn2": null
+        },
+        "network": {
+          "cidr": "",
+          "dns": {
+            "servers": []
+          },
+          "gateway": ""
+        },
+        "annotations": {
+          "note": "a",
+          "gone": null
+        },
+        "taints": [],
+        "labels": {
+          "tier": "web",
+          "new": "n",
+          "drop": null
+        }
+      },
+      "dynamicConfig": false,
+      "minReplicas": 1,
+      "maxReplicas": 5
+    }
+  }
+}

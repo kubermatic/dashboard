@@ -1,0 +1,84 @@
+{
+  "provider": "gke",
+  "mode": "manual",
+  "fields": [
+    {
+      "step": "settings",
+      "label": "Service Account",
+      "value": "{\"project_id\":\"x\"}"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Name",
+      "value": "my-cluster"
+    }
+  ],
+  "lookups": [
+    ["/api/v2/projects/p1/providers/gke/presets?disabled=false", {}],
+    [
+      "/api/v2/projects/p1/providers/gke/validatecredentials",
+      {
+        "serviceaccount": "eyJwcm9qZWN0X2lkIjoieCJ9"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/gke/zones",
+      {
+        "serviceaccount": "eyJwcm9qZWN0X2lkIjoieCJ9"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/gke/versions",
+      {
+        "serviceaccount": "eyJwcm9qZWN0X2lkIjoieCJ9",
+        "mode": "Manual",
+        "zone": "us-central1-c"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/gke/disktypes",
+      {
+        "serviceaccount": "eyJwcm9qZWN0X2lkIjoieCJ9",
+        "zone": "us-central1-c"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/gke/vmsizes",
+      {
+        "serviceaccount": "eyJwcm9qZWN0X2lkIjoieCJ9",
+        "zone": "us-central1-c"
+      }
+    ]
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/api/v2/projects/p1/kubernetes/clusters",
+      "headers": {
+        "serviceaccount": "eyJwcm9qZWN0X2lkIjoieCJ9"
+      },
+      "body": {
+        "name": "my-cluster",
+        "cloud": {
+          "gke": {
+            "name": "my-cluster",
+            "serviceAccount": "eyJwcm9qZWN0X2lkIjoieCJ9",
+            "zone": "us-central1-c"
+          }
+        },
+        "spec": {
+          "gkeclusterSpec": {
+            "initialClusterVersion": "1.33.4",
+            "initialNodeCount": 1,
+            "nodeConfig": {
+              "name": "default-pool",
+              "diskSizeGb": 100,
+              "diskType": "pd-standard",
+              "machineType": "e2-medium"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

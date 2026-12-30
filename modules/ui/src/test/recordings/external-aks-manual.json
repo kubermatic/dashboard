@@ -1,0 +1,132 @@
+{
+  "provider": "aks",
+  "mode": "manual",
+  "fields": [
+    {
+      "step": "settings",
+      "label": "Tenant ID",
+      "value": "tenant-x"
+    },
+    {
+      "step": "settings",
+      "label": "Subscription ID",
+      "value": "subscription-x"
+    },
+    {
+      "step": "settings",
+      "label": "Client ID",
+      "value": "client-x"
+    },
+    {
+      "step": "settings",
+      "label": "Client Secret",
+      "value": "secret-x"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Name",
+      "value": "my-cluster"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Kubernetes Version",
+      "value": "1.32.0"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Resource Group",
+      "value": "group-1"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Node Pool Name",
+      "value": "pool1"
+    }
+  ],
+  "lookups": [
+    ["/api/v2/projects/p1/providers/aks/presets?disabled=false", {}],
+    [
+      "/api/v2/projects/p1/providers/aks/validatecredentials",
+      {
+        "clientsecret": "secret-x",
+        "tenantid": "tenant-x",
+        "clientid": "client-x",
+        "subscriptionid": "subscription-x"
+      }
+    ],
+    ["/api/v2/projects/p1/providers/aks/versions", {}],
+    [
+      "/api/v2/projects/p1/providers/aks/locations",
+      {
+        "clientsecret": "secret-x",
+        "tenantid": "tenant-x",
+        "clientid": "client-x",
+        "subscriptionid": "subscription-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/aks/resourcegroups",
+      {
+        "clientsecret": "secret-x",
+        "tenantid": "tenant-x",
+        "clientid": "client-x",
+        "subscriptionid": "subscription-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/aks/vmsizes",
+      {
+        "clientsecret": "secret-x",
+        "location": "eastus",
+        "tenantid": "tenant-x",
+        "clientid": "client-x",
+        "subscriptionid": "subscription-x"
+      }
+    ]
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/api/v2/projects/p1/kubernetes/clusters",
+      "headers": {
+        "clientsecret": "secret-x",
+        "tenantid": "tenant-x",
+        "clientid": "client-x",
+        "subscriptionid": "subscription-x"
+      },
+      "body": {
+        "name": "my-cluster",
+        "cloud": {
+          "aks": {
+            "name": "my-cluster",
+            "tenantID": "tenant-x",
+            "subscriptionID": "subscription-x",
+            "clientID": "client-x",
+            "clientSecret": "secret-x",
+            "resourceGroup": "group-1",
+            "location": "eastus"
+          }
+        },
+        "spec": {
+          "aksclusterSpec": {
+            "kubernetesVersion": "1.32",
+            "machineDeploymentSpec": {
+              "name": "pool1",
+              "basicSettings": {
+                "mode": "System",
+                "vmSize": "Standard_DS2_v2",
+                "count": 1,
+                "enableAutoScaling": true,
+                "scalingConfig": {
+                  "maxCount": 5,
+                  "minCount": 1
+                }
+              }
+            }
+          },
+          "version": "1.32"
+        }
+      }
+    }
+  ]
+}
