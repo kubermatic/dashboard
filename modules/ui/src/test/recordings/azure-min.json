@@ -1,0 +1,179 @@
+{
+  "provider": "azure",
+  "mode": "min",
+  "fields": [
+    {
+      "step": "cluster",
+      "label": "Name",
+      "value": "km-wizard-cluster-name-input-x"
+    },
+    {
+      "step": "settings",
+      "label": "Client ID",
+      "value": "clientid-x"
+    },
+    {
+      "step": "settings",
+      "label": "Client Secret",
+      "value": "clientsecret-x"
+    },
+    {
+      "step": "settings",
+      "label": "Tenant ID",
+      "value": "tenantid-x"
+    },
+    {
+      "step": "settings",
+      "label": "Subscription ID",
+      "value": "subscriptionid-x"
+    }
+  ],
+  "lookups": [
+    ["/api/v2/providers/azure/versions", {}],
+    ["/api/v2/providers/azure/dc/dc-azure/defaultcluster", {}],
+    ["/api/v2/projects/p1/providers/azure/presets?datacenter=dc-azure&disabled=false", {}],
+    [
+      "/api/v2/projects/p1/providers/azure/sizes",
+      {
+        "clientsecret": "clientsecret-x",
+        "location": "westeurope",
+        "tenantid": "tenantid-x",
+        "clientid": "clientid-x",
+        "subscriptionid": "subscriptionid-x",
+        "datacentername": "dc-azure"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/azure/resourcegroups",
+      {
+        "clientsecret": "clientsecret-x",
+        "location": "westeurope",
+        "tenantid": "tenantid-x",
+        "clientid": "clientid-x",
+        "subscriptionid": "subscriptionid-x"
+      }
+    ]
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/api/v2/projects/p1/clusters",
+      "body": {
+        "cluster": {
+          "name": "km-wizard-cluster-name-input-x",
+          "labels": {},
+          "spec": {
+            "cloud": {
+              "azure": {
+                "clientID": "clientid-x",
+                "clientSecret": "clientsecret-x",
+                "tenantID": "tenantid-x",
+                "subscriptionID": "subscriptionid-x",
+                "loadBalancerSKU": null,
+                "assignAvailabilitySet": true,
+                "nodePortsAllowedIPRanges": {
+                  "cidrBlocks": []
+                },
+                "vnet": "",
+                "securityGroup": "",
+                "routeTable": "",
+                "subnet": ""
+              },
+              "dc": "dc-azure",
+              "providerName": "azure"
+            },
+            "version": "1.33.4",
+            "auditLogging": {
+              "enabled": false,
+              "policyPreset": "",
+              "webhookBackend": null
+            },
+            "opaIntegration": {
+              "enabled": false
+            },
+            "kyverno": {
+              "enabled": false
+            },
+            "kubernetesDashboard": {
+              "enabled": true
+            },
+            "kubelb": {
+              "enabled": false,
+              "useLoadBalancerClass": false,
+              "enableGatewayAPI": false
+            },
+            "disableCsiDriver": false,
+            "mla": {
+              "loggingEnabled": false,
+              "monitoringEnabled": false
+            },
+            "enableUserSSHKeyAgent": false,
+            "exposeStrategy": "NodePort",
+            "containerRuntime": "containerd",
+            "clusterNetwork": {
+              "ipFamily": "IPv4",
+              "proxyMode": "ebpf",
+              "pods": {
+                "cidrBlocks": ["172.25.0.0/16"]
+              },
+              "services": {
+                "cidrBlocks": ["10.240.16.0/20"]
+              },
+              "nodeCidrMaskSizeIPv4": 24,
+              "nodeLocalDNSCacheEnabled": true,
+              "konnectivityEnabled": true,
+              "nodeCidrMaskSizeIPv6": null,
+              "tunnelingAgentIP": null
+            },
+            "cniPlugin": {
+              "type": "cilium",
+              "version": "1.17.7"
+            },
+            "apiServerAllowedIPRanges": null,
+            "encryptionConfiguration": null,
+            "backupConfig": null,
+            "componentsOverride": null,
+            "admissionPlugins": [],
+            "useEventRateLimitAdmissionPlugin": false
+          },
+          "credential": null,
+          "annotations": null
+        },
+        "nodeDeployment": {
+          "name": null,
+          "annotations": {
+            "k8c.io/operating-system-profile": "osp-ubuntu"
+          },
+          "spec": {
+            "template": {
+              "cloud": {
+                "azure": {
+                  "imageID": "",
+                  "osDiskSize": 30,
+                  "dataDiskSize": 0,
+                  "assignPublicIP": false,
+                  "enableAcceleratedNetworking": false,
+                  "tags": {},
+                  "size": "production"
+                }
+              },
+              "annotations": {},
+              "taints": [],
+              "labels": {},
+              "operatingSystem": {
+                "ubuntu": {
+                  "distUpgradeOnBoot": false
+                }
+              }
+            },
+            "replicas": 1,
+            "dynamicConfig": false,
+            "minReplicas": null,
+            "maxReplicas": null
+          }
+        },
+        "applications": []
+      }
+    }
+  ]
+}

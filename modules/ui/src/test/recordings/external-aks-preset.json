@@ -1,0 +1,96 @@
+{
+  "provider": "aks",
+  "mode": "preset",
+  "fields": [
+    {
+      "step": "settings",
+      "label": "Provider Preset",
+      "value": "my-preset"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Name",
+      "value": "my-cluster"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Kubernetes Version",
+      "value": "1.32.0"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Resource Group",
+      "value": "group-1"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Node Pool Name",
+      "value": "pool1"
+    }
+  ],
+  "lookups": [
+    ["/api/v2/projects/p1/providers/aks/presets?disabled=false", {}],
+    ["/api/v2/projects/p1/providers/aks/versions", {}],
+    [
+      "/api/v2/projects/p1/providers/aks/locations",
+      {
+        "credential": "my-preset"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/aks/resourcegroups",
+      {
+        "credential": "my-preset"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/aks/vmsizes",
+      {
+        "credential": "my-preset",
+        "location": "eastus"
+      }
+    ]
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/api/v2/projects/p1/kubernetes/clusters",
+      "headers": {
+        "credential": "my-preset"
+      },
+      "body": {
+        "name": "my-cluster",
+        "cloud": {
+          "aks": {
+            "name": "my-cluster",
+            "tenantID": "",
+            "subscriptionID": "",
+            "clientID": "",
+            "clientSecret": "",
+            "resourceGroup": "group-1",
+            "location": "eastus"
+          }
+        },
+        "spec": {
+          "aksclusterSpec": {
+            "kubernetesVersion": "1.32",
+            "machineDeploymentSpec": {
+              "name": "pool1",
+              "basicSettings": {
+                "mode": "System",
+                "vmSize": "Standard_DS2_v2",
+                "count": 1,
+                "enableAutoScaling": true,
+                "scalingConfig": {
+                  "maxCount": 5,
+                  "minCount": 1
+                }
+              }
+            }
+          },
+          "version": "1.32"
+        }
+      }
+    }
+  ]
+}

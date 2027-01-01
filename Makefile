@@ -63,7 +63,7 @@ version:
 spellcheck:
 	./hack/verify-spelling.sh
 
-docker-build: build web-dist
+docker-build: build web-dist ui-dist
 	docker build -t $(REPO):$(IMAGE_TAG) .
 
 build: web-build api-build
@@ -123,3 +123,16 @@ web-check-dependencies:
 
 web-build:
 	$(MAKE) -C modules/web build
+
+# New UI. Run ui-dist after web-dist, which empties the directory that both share.
+ui-dist:
+	$(MAKE) -C modules/ui dist
+
+ui-check:
+	$(MAKE) -C modules/ui check
+
+ui-test:
+	$(MAKE) -C modules/ui test
+
+ui-run-e2e-ci:
+	$(MAKE) -C modules/web run-e2e-ci-new-ui

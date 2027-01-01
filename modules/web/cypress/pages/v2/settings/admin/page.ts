@@ -12,9 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import {Page, PageOptions} from '@kmtypes';
+import {Condition, Page, PageOptions} from '@kmtypes';
 import {Pages} from '@pages/v2';
 import {DynamicDatacenters} from '@pages/v2/settings/admin/dynamic-datacenters/page';
+import {Config} from '@utils/config';
 import {Defaults} from './defaults/page';
 import {Interface} from './interface/page';
 
@@ -35,6 +36,15 @@ export class AdminSettings extends PageOptions implements Page {
   visit(): void {
     Pages.Root.UserPanel.open.click();
     Pages.Root.UserPanel.adminSettings.click();
+  }
+
+  expectSaved(): void {
+    if (Config.isNewUI()) {
+      cy.contains('Updated the admin settings').should(Condition.BeVisible);
+      return;
+    }
+    this.Elements.iconCheck.should(Condition.BeVisible);
+    this.Elements.iconCheck.should(Condition.NotBeVisible);
   }
 }
 

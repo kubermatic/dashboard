@@ -1,0 +1,160 @@
+{
+  "cluster": {
+    "id": "c1",
+    "name": "web",
+    "creationTimestamp": "2026-01-05T10:00:00Z",
+    "labels": {
+      "team": "shop"
+    },
+    "annotations": {
+      "note": "a",
+      "kubermatic.io/hidden": "h",
+      "kubermatic.io/protected": "p"
+    },
+    "spec": {
+      "version": "1.33.4",
+      "cloud": {
+        "dc": "dc-1",
+        "providerName": "hetzner",
+        "hetzner": {
+          "network": "net-1"
+        }
+      },
+      "cniPlugin": {
+        "type": "cilium",
+        "version": "1.17.7"
+      },
+      "clusterNetwork": {
+        "ipFamily": "IPv4",
+        "konnectivityEnabled": true,
+        "pods": {
+          "cidrBlocks": ["1.0.0.0/16"]
+        },
+        "services": {
+          "cidrBlocks": ["1.0.0.0/16"]
+        }
+      }
+    },
+    "status": {
+      "version": "1.33.4",
+      "url": "https://x"
+    }
+  },
+  "datacenter": {
+    "metadata": {
+      "name": "dc-1"
+    },
+    "spec": {
+      "seed": "seed-1",
+      "country": "DE",
+      "location": "Hamburg",
+      "provider": "hetzner",
+      "hetzner": {
+        "region": "eu-central-1",
+        "network": "x"
+      }
+    }
+  },
+  "settings": {
+    "defaultNodeCount": 2,
+    "machineDeploymentOptions": {
+      "autoUpdatesEnabled": false,
+      "autoUpdatesEnforced": false
+    },
+    "allowedOperatingSystems": {
+      "ubuntu": true,
+      "flatcar": true,
+      "rhel": true,
+      "rockylinux": true,
+      "amzn2": true
+    },
+    "customLinks": [],
+    "annotations": {
+      "hiddenAnnotations": ["kubermatic.io/hidden"],
+      "protectedAnnotations": ["kubermatic.io/protected"]
+    },
+    "staticLabels": [],
+    "machineDeploymentVMResourceQuota": {
+      "minCPU": 0,
+      "maxCPU": 0,
+      "minRAM": 0,
+      "maxRAM": 0,
+      "enableGPU": true
+    },
+    "notifications": {},
+    "opaOptions": {},
+    "mlaOptions": {},
+    "cleanupOptions": {},
+    "webTerminalOptions": {
+      "enabled": false
+    }
+  },
+  "requests": [
+    {
+      "method": "PATCH",
+      "path": "/api/v2/projects/p1/clusters/c1",
+      "query": "?skip_kubelet_version_validation=true",
+      "body": {
+        "name": "web-2",
+        "labels": {
+          "team": "shop"
+        },
+        "annotations": {
+          "note": "a",
+          "kubermatic.io/hidden": "h",
+          "kubermatic.io/protected": "p"
+        },
+        "spec": {
+          "cloud": {
+            "hetzner": {
+              "nodePortsAllowedIPRanges": {
+                "cidrBlocks": []
+              }
+            }
+          },
+          "auditLogging": {
+            "enabled": false,
+            "policyPreset": "",
+            "webhookBackend": null
+          },
+          "opaIntegration": {
+            "enabled": false
+          },
+          "kyverno": {
+            "enabled": false
+          },
+          "clusterNetwork": {
+            "konnectivityEnabled": true
+          },
+          "kubernetesDashboard": {
+            "enabled": false
+          },
+          "disableCsiDriver": null,
+          "kubelb": {
+            "enabled": null,
+            "useLoadBalancerClass": false,
+            "enableGatewayAPI": false
+          },
+          "mla": {
+            "loggingEnabled": false,
+            "monitoringEnabled": false
+          },
+          "usePodNodeSelectorAdmissionPlugin": null,
+          "usePodSecurityPolicyAdmissionPlugin": null,
+          "eventRateLimitConfig": null,
+          "admissionPlugins": null,
+          "containerRuntime": "containerd",
+          "backupConfig": null,
+          "componentsOverride": {
+            "operatingSystemManager": {
+              "proxy": {
+                "httpProxy": "",
+                "noProxy": ""
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

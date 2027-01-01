@@ -89,6 +89,10 @@ class Elements extends PageOptions {
    *   Pages.Projects.Elements.projectItemIcon(projectName, 'running').should(Condition.Exist);
    **/
   projectItemIcon(name: string, status: string): Cypress.Chainable {
+    if (Config.isNewUI()) {
+      const text = status === 'running' ? 'Active' : 'Inactive';
+      return this._get(`#km-project-name-${name}`).closest('tr').find(`td:contains("${text}")`);
+    }
     return this._get(`#km-project-name-${name}`).parent().find(`i.km-icon-${status}`);
   }
 
@@ -111,11 +115,11 @@ class Buttons extends PageOptions {
   }
 
   get deleteDialogInput(): Cypress.Chainable {
-    return this._get('#km-delete-project-dialog-input');
+    return this._get(this._byUI('#km-delete-project-dialog-input', '[data-testid=confirm-dialog-verification]'));
   }
 
   get deleteDialogConfirm(): Cypress.Chainable {
-    return this._get('#km-delete-project-dialog-confirm-btn');
+    return this._getDeleteConfirmation('#km-delete-project-dialog-confirm-btn');
   }
 
   get closeDialog(): Cypress.Chainable {
@@ -127,6 +131,12 @@ class Buttons extends PageOptions {
   }
 
   projectViewType(type: 'projectscard' | 'projectstable'): Cypress.Chainable {
-    return this._get(`mat-button-toggle[value=${type}].mat-button-toggle-checked`);
+    // The new UI has no cards, only the table.
+    return this._get(
+      this._byUI(
+        `mat-button-toggle[value=${type}].mat-button-toggle-checked`,
+        type === 'projectstable' ? 'table' : '#not-available'
+      )
+    );
   }
 }

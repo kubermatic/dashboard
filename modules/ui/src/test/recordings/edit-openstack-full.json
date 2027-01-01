@@ -1,0 +1,250 @@
+{
+  "cluster": {
+    "id": "c1",
+    "name": "web",
+    "creationTimestamp": "2026-01-05T10:00:00Z",
+    "labels": {
+      "team": "shop",
+      "disk": "ssd",
+      "env": "dev"
+    },
+    "annotations": {
+      "note": "a",
+      "kubermatic.io/hidden": "h",
+      "kubermatic.io/protected": "p"
+    },
+    "spec": {
+      "exposeStrategy": "LoadBalancer",
+      "apiServerAllowedIPRanges": {
+        "cidrBlocks": ["10.0.0.0/8"]
+      },
+      "admissionPlugins": ["PodNodeSelector", "EventRateLimit"],
+      "useEventRateLimitAdmissionPlugin": true,
+      "eventRateLimitConfig": {
+        "namespace": {
+          "qps": 50,
+          "burst": 100,
+          "cacheSize": 4096
+        }
+      },
+      "podNodeSelectorAdmissionPluginConfig": {
+        "clusterDefaultNodeSelector": "disk=ssd",
+        "other": "a=b"
+      },
+      "auditLogging": {
+        "enabled": true,
+        "policyPreset": "recommended",
+        "webhookBackend": {
+          "auditWebhookConfig": {
+            "name": "hook",
+            "namespace": "kube-system"
+          },
+          "auditWebhookInitialBackoff": "10s"
+        }
+      },
+      "opaIntegration": {
+        "enabled": true
+      },
+      "kyverno": {
+        "enabled": true
+      },
+      "mla": {
+        "loggingEnabled": true,
+        "monitoringEnabled": true
+      },
+      "kubernetesDashboard": {
+        "enabled": true
+      },
+      "encryptionConfiguration": {
+        "enabled": true,
+        "resources": ["secrets"]
+      },
+      "disableCsiDriver": true,
+      "componentsOverride": {
+        "operatingSystemManager": {
+          "proxy": {
+            "httpProxy": "http://proxy.example.com",
+            "noProxy": "a.example.com,b.example.com"
+          }
+        }
+      },
+      "containerRuntime": "containerd",
+      "version": "1.33.4",
+      "cloud": {
+        "dc": "dc-1",
+        "providerName": "openstack",
+        "openstack": {
+          "network": "n",
+          "nodePortsAllowedIPRanges": {
+            "cidrBlocks": ["10.1.0.0/16"]
+          }
+        }
+      },
+      "cniPlugin": {
+        "type": "cilium",
+        "version": "1.17.7"
+      },
+      "clusterNetwork": {
+        "ipFamily": "IPv4",
+        "konnectivityEnabled": true,
+        "pods": {
+          "cidrBlocks": ["1.0.0.0/16"]
+        },
+        "services": {
+          "cidrBlocks": ["1.0.0.0/16"]
+        }
+      }
+    },
+    "status": {
+      "version": "1.33.4",
+      "url": "https://x"
+    }
+  },
+  "datacenter": {
+    "metadata": {
+      "name": "dc-1"
+    },
+    "spec": {
+      "seed": "seed-1",
+      "country": "DE",
+      "location": "Hamburg",
+      "provider": "openstack",
+      "openstack": {
+        "region": "eu-central-1",
+        "network": "x"
+      }
+    }
+  },
+  "settings": {
+    "defaultNodeCount": 2,
+    "machineDeploymentOptions": {
+      "autoUpdatesEnabled": false,
+      "autoUpdatesEnforced": false
+    },
+    "allowedOperatingSystems": {
+      "ubuntu": true,
+      "flatcar": true,
+      "rhel": true,
+      "rockylinux": true,
+      "amzn2": true
+    },
+    "customLinks": [],
+    "annotations": {
+      "hiddenAnnotations": ["kubermatic.io/hidden"],
+      "protectedAnnotations": ["kubermatic.io/protected"]
+    },
+    "staticLabels": [],
+    "machineDeploymentVMResourceQuota": {
+      "minCPU": 0,
+      "maxCPU": 0,
+      "minRAM": 0,
+      "maxRAM": 0,
+      "enableGPU": true
+    },
+    "notifications": {},
+    "opaOptions": {},
+    "mlaOptions": {},
+    "cleanupOptions": {},
+    "webTerminalOptions": {
+      "enabled": false
+    }
+  },
+  "requests": [
+    {
+      "method": "PATCH",
+      "path": "/api/v2/projects/p1/clusters/c1",
+      "query": "?skip_kubelet_version_validation=true",
+      "body": {
+        "name": "web-2",
+        "labels": {
+          "team": "shop",
+          "env": "dev",
+          "disk": "ssd"
+        },
+        "annotations": {
+          "note": "a",
+          "kubermatic.io/hidden": "h",
+          "kubermatic.io/protected": "p",
+          "reconciliation.kubermatic.k8c.io/skip-router": "false"
+        },
+        "spec": {
+          "cloud": {
+            "openstack": {
+              "nodePortsAllowedIPRanges": {
+                "cidrBlocks": ["10.1.0.0/16"]
+              }
+            }
+          },
+          "auditLogging": {
+            "enabled": true,
+            "policyPreset": "recommended",
+            "webhookBackend": {
+              "auditWebhookConfig": {
+                "name": "hook",
+                "namespace": "kube-system"
+              },
+              "auditWebhookInitialBackoff": "10s"
+            }
+          },
+          "opaIntegration": {
+            "enabled": true
+          },
+          "kyverno": {
+            "enabled": true
+          },
+          "clusterNetwork": {
+            "konnectivityEnabled": true
+          },
+          "kubernetesDashboard": {
+            "enabled": true
+          },
+          "disableCsiDriver": true,
+          "kubelb": {
+            "enabled": null,
+            "useLoadBalancerClass": false,
+            "enableGatewayAPI": false
+          },
+          "mla": {
+            "loggingEnabled": true,
+            "monitoringEnabled": true
+          },
+          "usePodNodeSelectorAdmissionPlugin": null,
+          "usePodSecurityPolicyAdmissionPlugin": null,
+          "useEventRateLimitAdmissionPlugin": true,
+          "eventRateLimitConfig": {
+            "namespace": {
+              "qps": 50,
+              "burst": 100,
+              "cacheSize": 4096
+            },
+            "server": null,
+            "user": null,
+            "sourceAndObject": null
+          },
+          "admissionPlugins": ["PodNodeSelector", "EventRateLimit"],
+          "podNodeSelectorAdmissionPluginConfig": {
+            "clusterDefaultNodeSelector": "disk=ssd",
+            "other": "a=b"
+          },
+          "containerRuntime": "containerd",
+          "apiServerAllowedIPRanges": {
+            "cidrBlocks": ["10.0.0.0/8"]
+          },
+          "backupConfig": null,
+          "encryptionConfiguration": {
+            "enabled": true,
+            "resources": ["secrets"]
+          },
+          "componentsOverride": {
+            "operatingSystemManager": {
+              "proxy": {
+                "httpProxy": "http://proxy.example.com",
+                "noProxy": "a.example.com,b.example.com"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "provider": "gke",
+  "mode": "preset",
+  "fields": [
+    {
+      "step": "settings",
+      "label": "Provider Preset",
+      "value": "my-preset"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Name",
+      "value": "my-cluster"
+    }
+  ],
+  "lookups": [
+    ["/api/v2/projects/p1/providers/gke/presets?disabled=false", {}],
+    [
+      "/api/v2/projects/p1/providers/gke/zones",
+      {
+        "credential": "my-preset"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/gke/versions",
+      {
+        "credential": "my-preset",
+        "mode": "Manual",
+        "zone": "us-central1-c"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/gke/disktypes",
+      {
+        "credential": "my-preset",
+        "zone": "us-central1-c"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/gke/vmsizes",
+      {
+        "credential": "my-preset",
+        "zone": "us-central1-c"
+      }
+    ]
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/api/v2/projects/p1/kubernetes/clusters",
+      "headers": {
+        "credential": "my-preset"
+      },
+      "body": {
+        "name": "my-cluster",
+        "cloud": {
+          "gke": {
+            "name": "my-cluster",
+            "serviceAccount": "",
+            "zone": "us-central1-c"
+          }
+        },
+        "spec": {
+          "gkeclusterSpec": {
+            "initialClusterVersion": "1.33.4",
+            "initialNodeCount": 1,
+            "nodeConfig": {
+              "name": "default-pool",
+              "diskSizeGb": 100,
+              "diskType": "pd-standard",
+              "machineType": "e2-medium"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

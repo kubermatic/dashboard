@@ -1,0 +1,106 @@
+{
+  "provider": "eks",
+  "mode": "preset",
+  "fields": [
+    {
+      "step": "settings",
+      "label": "Provider Preset",
+      "value": "my-preset"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Name",
+      "value": "my-cluster"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Kubernetes Version",
+      "value": "1.32.0"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Cluster Service Roles",
+      "value": "eks-role"
+    },
+    {
+      "step": "external-cluster-details",
+      "label": "Security Groups",
+      "value": "sg-1"
+    }
+  ],
+  "lookups": [
+    ["/api/v2/projects/p1/providers/eks/presets?disabled=false", {}],
+    [
+      "/api/v2/projects/p1/providers/eks/regions",
+      {
+        "credential": "my-preset"
+      }
+    ],
+    ["/api/v2/projects/p1/providers/eks/versions", {}],
+    [
+      "/api/v2/projects/p1/providers/eks/clusterroles",
+      {
+        "credential": "my-preset",
+        "region": "eu-central-1"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/eks/vpcs",
+      {
+        "credential": "my-preset",
+        "region": "eu-central-1"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/eks/subnets",
+      {
+        "credential": "my-preset",
+        "vpcid": "vpc-1",
+        "region": "eu-central-1"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/eks/securitygroups",
+      {
+        "credential": "my-preset",
+        "vpcid": "vpc-1",
+        "region": "eu-central-1"
+      }
+    ]
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/api/v2/projects/p1/kubernetes/clusters",
+      "headers": {
+        "credential": "my-preset",
+        "region": "eu-central-1"
+      },
+      "body": {
+        "name": "my-cluster",
+        "cloud": {
+          "eks": {
+            "name": "my-cluster",
+            "accessKeyID": "",
+            "secretAccessKey": "",
+            "region": "eu-central-1",
+            "assumeRoleARN": "",
+            "assumeRoleExternalID": ""
+          }
+        },
+        "spec": {
+          "eksclusterSpec": {
+            "roleArn": "arn:aws:iam::1:role/eks-role",
+            "version": "1.32",
+            "vpcConfigRequest": {
+              "vpcId": "vpc-1",
+              "subnetIds": ["subnet-1", "subnet-2"],
+              "securityGroupIds": ["sg-1"]
+            }
+          },
+          "version": "1.32"
+        }
+      }
+    }
+  ]
+}

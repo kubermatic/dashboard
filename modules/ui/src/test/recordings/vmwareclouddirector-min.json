@@ -1,0 +1,232 @@
+{
+  "provider": "vmwareclouddirector",
+  "mode": "min",
+  "fields": [
+    {
+      "step": "cluster",
+      "label": "Name",
+      "value": "km-wizard-cluster-name-input-x"
+    },
+    {
+      "step": "settings",
+      "label": "Username",
+      "value": "username-x"
+    },
+    {
+      "step": "settings",
+      "label": "Password",
+      "value": "password-x"
+    },
+    {
+      "step": "settings",
+      "label": "Organization",
+      "value": "organization-x"
+    },
+    {
+      "step": "settings",
+      "label": "VDC",
+      "value": "vdc-x"
+    },
+    {
+      "step": "settings",
+      "label": "No organization VDC networks available",
+      "value": "production"
+    },
+    {
+      "step": "settings",
+      "label": "Storage Profile",
+      "value": "production"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Catalog",
+      "value": "production"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Template",
+      "value": "production"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Storage Profile",
+      "value": "production"
+    }
+  ],
+  "lookups": [
+    ["/api/v2/providers/vmwareclouddirector/versions", {}],
+    ["/api/v2/providers/vmwareclouddirector/dc/dc-vmwareclouddirector/defaultcluster", {}],
+    ["/api/v2/projects/p1/providers/vmwareclouddirector/presets?datacenter=dc-vmwareclouddirector&disabled=false", {}],
+    [
+      "/api/v2/projects/p1/providers/vmwareclouddirector/dc-vmwareclouddirector/networks",
+      {
+        "organization": "organization-x",
+        "vdc": "vdc-x",
+        "username": "username-x",
+        "password": "password-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/vmwareclouddirector/dc-vmwareclouddirector/storageprofiles",
+      {
+        "organization": "organization-x",
+        "vdc": "vdc-x",
+        "username": "username-x",
+        "password": "password-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/vmwareclouddirector/dc-vmwareclouddirector/catalogs",
+      {
+        "organization": "organization-x",
+        "vdc": "vdc-x",
+        "username": "username-x",
+        "password": "password-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/vmwareclouddirector/dc-vmwareclouddirector/computepolicies",
+      {
+        "organization": "organization-x",
+        "vdc": "vdc-x",
+        "username": "username-x",
+        "password": "password-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/vmwareclouddirector/dc-vmwareclouddirector/templates/production",
+      {
+        "organization": "organization-x",
+        "vdc": "vdc-x",
+        "username": "username-x",
+        "password": "password-x"
+      }
+    ]
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/api/v2/projects/p1/clusters",
+      "body": {
+        "cluster": {
+          "name": "km-wizard-cluster-name-input-x",
+          "labels": {},
+          "spec": {
+            "cloud": {
+              "vmwareclouddirector": {
+                "csi": {
+                  "filesystem": "ext4",
+                  "storageProfile": "production"
+                },
+                "nodePortsAllowedIPRanges": {
+                  "cidrBlocks": []
+                },
+                "username": "username-x",
+                "password": "password-x",
+                "apiToken": null,
+                "organization": "organization-x",
+                "vdc": "vdc-x",
+                "ovdcNetworks": ["production"]
+              },
+              "dc": "dc-vmwareclouddirector",
+              "providerName": "vmwareclouddirector"
+            },
+            "version": "1.33.4",
+            "auditLogging": {
+              "enabled": false,
+              "policyPreset": "",
+              "webhookBackend": null
+            },
+            "opaIntegration": {
+              "enabled": false
+            },
+            "kyverno": {
+              "enabled": false
+            },
+            "kubernetesDashboard": {
+              "enabled": true
+            },
+            "kubelb": {
+              "enabled": false,
+              "useLoadBalancerClass": false,
+              "enableGatewayAPI": false
+            },
+            "disableCsiDriver": false,
+            "mla": {
+              "loggingEnabled": false,
+              "monitoringEnabled": false
+            },
+            "enableUserSSHKeyAgent": false,
+            "exposeStrategy": "NodePort",
+            "containerRuntime": "containerd",
+            "clusterNetwork": {
+              "ipFamily": "IPv4",
+              "proxyMode": "ebpf",
+              "pods": {
+                "cidrBlocks": ["172.25.0.0/16"]
+              },
+              "services": {
+                "cidrBlocks": ["10.240.16.0/20"]
+              },
+              "nodeCidrMaskSizeIPv4": 24,
+              "nodeLocalDNSCacheEnabled": true,
+              "konnectivityEnabled": true,
+              "nodeCidrMaskSizeIPv6": null,
+              "tunnelingAgentIP": null
+            },
+            "cniPlugin": {
+              "type": "cilium",
+              "version": "1.17.7"
+            },
+            "apiServerAllowedIPRanges": null,
+            "encryptionConfiguration": null,
+            "backupConfig": null,
+            "componentsOverride": null,
+            "admissionPlugins": [],
+            "useEventRateLimitAdmissionPlugin": false
+          },
+          "credential": null,
+          "annotations": null
+        },
+        "nodeDeployment": {
+          "name": null,
+          "annotations": {
+            "k8c.io/operating-system-profile": "osp-ubuntu"
+          },
+          "spec": {
+            "template": {
+              "cloud": {
+                "vmwareclouddirector": {
+                  "cpus": 2,
+                  "cpuCores": 1,
+                  "memoryMB": 2048,
+                  "diskSizeGB": 20,
+                  "diskIOPS": 0,
+                  "ipAllocationMode": "DHCP",
+                  "network": "production",
+                  "additionalNetworks": null,
+                  "catalog": "production",
+                  "template": "production",
+                  "storageProfile": "production"
+                }
+              },
+              "annotations": {},
+              "taints": [],
+              "labels": {},
+              "operatingSystem": {
+                "ubuntu": {
+                  "distUpgradeOnBoot": false
+                }
+              }
+            },
+            "replicas": 1,
+            "dynamicConfig": false,
+            "minReplicas": null,
+            "maxReplicas": null
+          }
+        },
+        "applications": []
+      }
+    }
+  ]
+}

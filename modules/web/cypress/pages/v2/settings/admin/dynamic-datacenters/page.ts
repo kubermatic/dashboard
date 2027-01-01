@@ -40,7 +40,7 @@ export class DynamicDatacenters extends PageOptions implements Page {
   }
 
   manageResourcesSideNavItem(): void {
-    this.Elements.manageResourcesNavField.click();
+    this.openNavGroup('#km-side-nav-field-Manage-Resources', '#km-nav-item-dc');
   }
 
   visit(): void {
@@ -81,7 +81,7 @@ class Buttons extends PageOptions {
   }
 
   get deleteDatacenterConfirm(): Cypress.Chainable {
-    return this._get('#km-confirmation-dialog-confirm-btn');
+    return this._getDeleteConfirmation();
   }
 }
 
@@ -97,7 +97,14 @@ class Elements extends PageOptions {
   selectAddDatacenterProvider(provider: Provider): Cypress.Chainable {
     return this.addDatacenterProviderInput
       .click()
-      .then(_ => this._get(`mat-option .km-provider-logo-${provider}`).click());
+      .then(_ =>
+        this._get(
+          this._byUI(
+            `mat-option .km-provider-logo-${provider}`,
+            `[role=option]:has(img[alt="${provider === Provider.kubeadm ? 'kubeAdm' : provider}"])`
+          )
+        ).click()
+      );
   }
 
   get addDatacenterSeedInput(): Cypress.Chainable {
@@ -105,7 +112,9 @@ class Elements extends PageOptions {
   }
 
   selectAddDatacenterSeed(name: string): Cypress.Chainable {
-    return this.addDatacenterSeedInput.click().then(_ => this._get('mat-option').contains(name).click());
+    return this.addDatacenterSeedInput
+      .click()
+      .then(_ => this._get(this._byUI('mat-option', '[role=option]')).contains(name).click());
   }
 
   get addDatacenterCountryInput(): Cypress.Chainable {
@@ -113,7 +122,9 @@ class Elements extends PageOptions {
   }
 
   selectAddDatacenterCountry(name: string): Cypress.Chainable {
-    return this.addDatacenterCountryInput.click().then(_ => this._get('mat-option').contains(name).click());
+    return this.addDatacenterCountryInput
+      .click()
+      .then(_ => this._get(this._byUI('mat-option', '[role=option]')).contains(name).click());
   }
 
   get addDatacenterLocationInput(): Cypress.Chainable {

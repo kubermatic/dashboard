@@ -115,3 +115,8 @@ check-dependencies:
 .PHONY: run-e2e-ci
 run-e2e-ci: install
 	./hack/e2e/run-tests.sh
+
+.PHONY: run-e2e-ci-new-ui
+run-e2e-ci-new-ui: install
+	$(MAKE) -C ../ui install
+	CYPRESS_MOCKS=true CYPRESS_NEW_UI=true ./hack/e2e/run-tests.sh

@@ -90,6 +90,6 @@ class Buttons extends PageOptions {
   }
 
   get deleteSSHKeyConfirm(): Cypress.Chainable {
-    return this._get('#km-confirmation-dialog-confirm-btn');
+    return this._getDeleteConfirmation();
   }
 }

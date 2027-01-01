@@ -51,7 +51,7 @@ class Buttons extends PageOptions {
   }
 
   get anyTab(): Cypress.Chainable {
-    return this._get('.mat-mdc-tab');
+    return this._get(this._byUI('.mat-mdc-tab', '[role=tab]'));
   }
 
   get addExternalCluster(): Cypress.Chainable {

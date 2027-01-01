@@ -39,8 +39,7 @@ export class Defaults extends PageOptions implements Page {
           enforced: !enforced,
         },
       });
-      Pages.AdminSettings.Elements.iconCheck.should(Condition.BeVisible);
-      Pages.AdminSettings.Elements.iconCheck.should(Condition.NotBeVisible);
+      Pages.AdminSettings.expectSaved();
     });
 
     this.Elements.enforceClusterCleanupCheckbox.click().then(_ => {
@@ -50,35 +49,44 @@ export class Defaults extends PageOptions implements Page {
           enforced,
         },
       });
-      Pages.AdminSettings.Elements.iconCheck.should(Condition.BeVisible);
-      Pages.AdminSettings.Elements.iconCheck.should(Condition.NotBeVisible);
+      Pages.AdminSettings.expectSaved();
     });
   }
 }
 
 class Elements extends PageOptions {
   get enableClusterCleanupCheckbox(): Cypress.Chainable {
-    return this._get('#km-cleanup-enable-setting');
+    return this._get(this._byUI('#km-cleanup-enable-setting', 'label:has(#km-cleanup-enable-setting)'));
   }
 
   get enableClusterCleanupCheckboxInput(): Cypress.Chainable {
-    return this._get('#km-cleanup-enable-setting input');
+    return this._get(
+      this._byUI(
+        '#km-cleanup-enable-setting input',
+        'input#km-cleanup-enable-setting, #km-cleanup-enable-setting ~ input'
+      )
+    );
   }
 
   get enforceClusterCleanupCheckbox(): Cypress.Chainable {
-    return this._get('#km-cleanup-enforce-setting');
+    return this._get(this._byUI('#km-cleanup-enforce-setting', 'label:has(#km-cleanup-enforce-setting)'));
   }
 
   get enforceClusterCleanupCheckboxInput(): Cypress.Chainable {
-    return this._get('#km-cleanup-enforce-setting input');
+    return this._get(
+      this._byUI(
+        '#km-cleanup-enforce-setting input',
+        'input#km-cleanup-enforce-setting, #km-cleanup-enforce-setting ~ input'
+      )
+    );
   }
 
   get opaEnableCheckbox(): Cypress.Chainable {
-    return this._get('#km-opa-enable-setting');
+    return this._get(this._byUI('#km-opa-enable-setting', 'label:has(#km-opa-enable-setting)'));
   }
 
   get opaEnforceCheckbox(): Cypress.Chainable {
-    return this._get('#km-opa-enforce-setting');
+    return this._get(this._byUI('#km-opa-enforce-setting', 'label:has(#km-opa-enforce-setting)'));
   }
 
   get initialReplicasInput(): Cypress.Chainable {
@@ -94,7 +102,7 @@ class Elements extends PageOptions {
   }
 
   get restrictProjectCreationToAdminsCheckbox(): Cypress.Chainable {
-    return this._get('#km-project-admin-only-setting');
+    return this._get(this._byUI('#km-project-admin-only-setting', 'label:has(#km-project-admin-only-setting)'));
   }
 
   get projectLimitInput(): Cypress.Chainable {

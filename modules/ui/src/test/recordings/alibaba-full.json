@@ -1,0 +1,175 @@
+{
+  "provider": "alibaba",
+  "mode": "full",
+  "fields": [
+    {
+      "step": "cluster",
+      "label": "Name",
+      "value": "km-wizard-cluster-name-input-x"
+    },
+    {
+      "step": "settings",
+      "label": "Access Key ID",
+      "value": "accesskeyid-x"
+    },
+    {
+      "step": "settings",
+      "label": "Access Key Secret",
+      "value": "secretaccesskey-x"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Name",
+      "value": "km-node-name-input-x"
+    },
+    {
+      "step": "initial-nodes",
+      "label": "Effect",
+      "value": "NoSchedule"
+    }
+  ],
+  "lookups": [
+    ["/api/v2/providers/alibaba/versions", {}],
+    ["/api/v2/providers/alibaba/dc/dc-alibaba/defaultcluster", {}],
+    ["/api/v2/projects/p1/providers/alibaba/presets?datacenter=dc-alibaba&disabled=false", {}],
+    [
+      "/api/v2/projects/p1/providers/alibaba/vswitches",
+      {
+        "accesskeysecret": "secretaccesskey-x",
+        "region": "eu-central-1",
+        "accesskeyid": "accesskeyid-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/alibaba/zones",
+      {
+        "accesskeysecret": "secretaccesskey-x",
+        "region": "eu-central-1",
+        "accesskeyid": "accesskeyid-x"
+      }
+    ],
+    [
+      "/api/v2/projects/p1/providers/alibaba/instancetypes",
+      {
+        "datacentername": "dc-alibaba",
+        "accesskeysecret": "secretaccesskey-x",
+        "region": "eu-central-1",
+        "accesskeyid": "accesskeyid-x"
+      }
+    ]
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/api/v2/projects/p1/clusters",
+      "body": {
+        "cluster": {
+          "name": "km-wizard-cluster-name-input-x",
+          "labels": {},
+          "spec": {
+            "cloud": {
+              "alibaba": {
+                "accessKeyID": "accesskeyid-x",
+                "accessKeySecret": "secretaccesskey-x",
+                "nodePortsAllowedIPRanges": {
+                  "cidrBlocks": []
+                }
+              },
+              "dc": "dc-alibaba",
+              "providerName": "alibaba"
+            },
+            "version": "1.33.4",
+            "auditLogging": {
+              "enabled": false,
+              "policyPreset": "",
+              "webhookBackend": null
+            },
+            "opaIntegration": {
+              "enabled": false
+            },
+            "kyverno": {
+              "enabled": false
+            },
+            "kubernetesDashboard": {
+              "enabled": true
+            },
+            "kubelb": {
+              "enabled": false,
+              "useLoadBalancerClass": false,
+              "enableGatewayAPI": false
+            },
+            "disableCsiDriver": false,
+            "mla": {
+              "loggingEnabled": false,
+              "monitoringEnabled": false
+            },
+            "enableUserSSHKeyAgent": false,
+            "exposeStrategy": "NodePort",
+            "containerRuntime": "containerd",
+            "clusterNetwork": {
+              "ipFamily": "IPv4",
+              "proxyMode": "ebpf",
+              "pods": {
+                "cidrBlocks": ["172.25.0.0/16"]
+              },
+              "services": {
+                "cidrBlocks": ["10.240.16.0/20"]
+              },
+              "nodeCidrMaskSizeIPv4": 24,
+              "nodeLocalDNSCacheEnabled": true,
+              "konnectivityEnabled": true,
+              "nodeCidrMaskSizeIPv6": null,
+              "tunnelingAgentIP": null
+            },
+            "cniPlugin": {
+              "type": "cilium",
+              "version": "1.17.7"
+            },
+            "apiServerAllowedIPRanges": null,
+            "encryptionConfiguration": null,
+            "backupConfig": null,
+            "componentsOverride": null,
+            "admissionPlugins": [],
+            "useEventRateLimitAdmissionPlugin": false
+          },
+          "credential": null,
+          "annotations": null
+        },
+        "nodeDeployment": {
+          "name": "km-node-name-input-x",
+          "annotations": {
+            "k8c.io/operating-system-profile": "osp-ubuntu"
+          },
+          "spec": {
+            "template": {
+              "cloud": {
+                "alibaba": {
+                  "diskSize": "40",
+                  "internetMaxBandwidthOut": "10",
+                  "diskType": "cloud",
+                  "labels": {},
+                  "instanceType": "id1",
+                  "zoneID": "id1",
+                  "vSwitchID": "id1"
+                }
+              },
+              "annotations": {},
+              "labels": {},
+              "operatingSystem": {
+                "ubuntu": {
+                  "distUpgradeOnBoot": false
+                }
+              },
+              "taints": []
+            },
+            "replicas": 1,
+            "dynamicConfig": false,
+            "minReplicas": null,
+            "maxReplicas": null
+          }
+        },
+        "applications": []
+      }
+    }
+  ]
+}

@@ -44,7 +44,7 @@ export class RootPage extends PageOptions implements Page {
 
 class UserPanel extends PageOptions {
   get open(): Cypress.Chainable {
-    return this._get('#km-navbar-user-menu');
+    return this._get(this._byUI('#km-navbar-user-menu', 'button[aria-label^="Account menu"]'));
   }
 
   get logout(): Cypress.Chainable {

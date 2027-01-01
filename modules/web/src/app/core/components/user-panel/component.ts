@@ -14,6 +14,7 @@
 
 import {Component, ElementRef, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
+import {AppConfigService} from '@app/config.service';
 import {Auth} from '@core/services/auth/service';
 import {UserService} from '@core/services/user';
 import {slideOut} from '@shared/animations/slide';
@@ -40,7 +41,8 @@ export class UserPanelComponent implements OnInit, OnDestroy {
     private readonly _elementRef: ElementRef,
     private readonly _router: Router,
     private readonly _auth: Auth,
-    private readonly _userService: UserService
+    private readonly _userService: UserService,
+    private readonly _appConfigService: AppConfigService
   ) {}
 
   ngOnInit(): void {
@@ -92,6 +94,17 @@ export class UserPanelComponent implements OnInit, OnDestroy {
 
   isAdminPanelVisible(): boolean {
     return !!this.user && this.user.isAdmin;
+  }
+
+  isNewUIAvailable(): boolean {
+    return this._appConfigService.getConfig().new_ui !== 'off';
+  }
+
+  // The server picks the UI by this cookie, see cmd/dashboard/ui.go.
+  openNewUI(): void {
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `kkp-ui=new; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+    window.location.reload();
   }
 
   goToAdminPanel(): void {

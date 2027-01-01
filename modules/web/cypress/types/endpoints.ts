@@ -60,7 +60,7 @@ type Provider = typeof Provider;
 
 enum Cluster {
   Create = '**/api/*/projects/*/clusters',
-  List = '**/api/*/projects/*/clusters?show_dm_count=*',
+  List = '**/api/*/projects/*/clusters*',
   Detail = '**/api/*/projects/*/clusters/*',
   Health = '**/api/*/projects/*/clusters/*/health',
   Metrics = '**/api/*/projects/*/clusters/*/metrics',

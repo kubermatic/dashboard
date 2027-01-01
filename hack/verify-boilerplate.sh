@@ -23,6 +23,9 @@ boilerplate \
   -boilerplates hack/boilerplate/ce \
   -exclude modules/web/src/app/dynamic/enterprise \
   -exclude modules/web/src/index.html \
+  -exclude modules/ui/index.html \
+  -exclude modules/ui/src/ee \
+  -exclude modules/ui/src/api/generated \
   -exclude modules/api/pkg/provider/cloud/eks/authenticator \
   -exclude modules/api/pkg/ee
 
@@ -30,4 +33,5 @@ echo "Checking Kubermatic EE licenses..."
 boilerplate \
   -boilerplates modules/web/hack/boilerplate/ee \
   modules/web/src/app/dynamic/enterprise \
+  modules/ui/src/ee \
   modules/api/pkg/ee

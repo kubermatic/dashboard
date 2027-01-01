@@ -63,6 +63,8 @@ export interface Config {
   end_of_life?: EndOfLife;
   postfix_page_title?: string;
   branding?: BrandingConfig;
+  // Which UI is served. The dashboard server reads the same setting, see cmd/dashboard/ui.go.
+  new_ui?: 'off' | 'optional' | 'default';
 }
 
 export interface UserGroupConfig {

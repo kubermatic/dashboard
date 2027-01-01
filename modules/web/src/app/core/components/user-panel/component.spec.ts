@@ -17,10 +17,12 @@ import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {MatDialog} from '@angular/material/dialog';
 import {BrowserModule} from '@angular/platform-browser';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
+import {AppConfigService} from '@app/config.service';
 import {Auth} from '@core/services/auth/service';
 import {ProjectService} from '@core/services/project';
 import {UserService} from '@core/services/user';
 import {SharedModule} from '@shared/module';
+import {AppConfigMockService} from '@test/services/app-config-mock';
 import {AuthMockService} from '@test/services/auth-mock';
 import {ProjectMockService} from '@test/services/project-mock';
 import {UserMockService} from '@test/services/user-mock';
@@ -40,6 +42,7 @@ describe('UserPanelComponent', () => {
         {provide: UserService, useClass: UserMockService},
         {provide: ProjectService, useClass: ProjectMockService},
         {provide: Auth, useClass: AuthMockService},
+        {provide: AppConfigService, useClass: AppConfigMockService},
       ],
       teardown: {destroyAfterEach: false},
     }).compileComponents();
@@ -71,4 +74,16 @@ describe('UserPanelComponent', () => {
     component.logout();
     expect(component.user).not.toBeDefined();
   }));
+
+  it.each([
+    [undefined, true],
+    ['optional' as const, true],
+    ['default' as const, true],
+    ['off' as const, false],
+  ])('should offer the new UI depending on the configuration: %s', (new_ui, expected) => {
+    jest.spyOn(fixture.debugElement.injector.get(AppConfigService), 'getConfig').mockReturnValue({new_ui});
+    component.toggle();
+    fixture.detectChanges();
+    expect(!!fixture.nativeElement.querySelector('#km-navbar-new-ui-btn')).toBe(expected);
+  });
 });

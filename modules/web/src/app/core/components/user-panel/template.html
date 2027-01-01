@@ -50,6 +50,14 @@ limitations under the License.
         Admin Panel
       </div>
       }
+      @if (isNewUIAvailable()) {
+      <div class="km-option-hover-bg"
+           id="km-navbar-new-ui-btn"
+           matRipple
+           (click)="openNewUI()">
+        Try the new UI
+      </div>
+      }
       <mat-divider />
       @if (isAuthenticated()) {
       <div class="km-option-hover-bg"

@@ -91,36 +91,54 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	// Prevent being shown in iframes
 	w.Header().Add("X-Frame-Options", "DENY")
 
-	// disable caching for the root(index.html) and all config files
-	if r.URL.Path == "/" || isCacheDisabled(r.URL.Path) {
-		// Forces caches to submit the request to the origin server for validation before releasing a cached copy.
-		w.Header().Add("Cache-Control", "no-cache, no-store, must-revalidate")
+	if isCacheDisabled(r.URL.Path) {
+		disableCache(w)
+	}
 
-		// It is used for backwards compatibility with HTTP/1.0 caches.
-		w.Header().Add("Pragma", "no-cache")
+	if r.URL.Path == "/" {
+		serveIndex(w, r)
+		return
 	}
 
 	// Don't list directories, a directory has a / suffix.
-	if r.URL.Path != "/" && strings.HasSuffix(r.URL.Path, "/") {
+	if strings.HasSuffix(r.URL.Path, "/") {
 		http.NotFound(w, r)
 		return
 	}
 
 	// If the file can be found serve the file
-	dir := http.Dir("./dist")
-	if _, err := dir.Open(r.URL.Path); err == nil {
+	dir := http.Dir(distDir)
+	if f, err := dir.Open(r.URL.Path); err == nil {
+		// Only checks that the file exists, so an error while closing does not matter.
+		_ = f.Close()
 		http.FileServer(dir).ServeHTTP(w, r)
 		return
 	}
 
 	// If we can't find the file, we still serve index.html
 	// to show dynamic pages or a 404 page
-	http.ServeFile(w, r, "./dist/index.html")
+	serveIndex(w, r)
+}
+
+// serveIndex serves the entry page of the UI selected for this request. The same URL can
+// return either UI, so the response must never be cached.
+func serveIndex(w http.ResponseWriter, r *http.Request) {
+	disableCache(w)
+	http.ServeFile(w, r, indexFile(r))
+}
+
+func disableCache(w http.ResponseWriter) {
+	// Forces caches to submit the request to the origin server for validation before releasing a cached copy.
+	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+
+	// It is used for backwards compatibility with HTTP/1.0 caches.
+	w.Header().Set("Pragma", "no-cache")
 }
 
 func isCacheDisabled(path string) bool {
 	noCacheList := []string{
 		"/index.html",
+		"/ui/index.html",
 		"/config/",
 		"/assets/config",
 	}
