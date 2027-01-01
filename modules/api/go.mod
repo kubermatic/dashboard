@@ -69,8 +69,8 @@ require (
 	google.golang.org/api v0.301.0
 	gopkg.in/yaml.v3 v3.0.1
 	k8c.io/kubeone v1.12.3
-	k8c.io/kubermatic/sdk/v2 v2.31.6-0.20261230195819-6e34aeb7e3ea
-	k8c.io/kubermatic/v2 v2.31.6-0.20261230195819-6e34aeb7e3ea
+	k8c.io/kubermatic/sdk/v2 v2.31.6-0.20261231122618-7cec0c0a5077
+	k8c.io/kubermatic/v2 v2.31.6-0.20261231122618-7cec0c0a5077
 	k8c.io/machine-controller/sdk v1.66.8
 	k8c.io/operating-system-manager v1.11.10
 	k8c.io/reconciler v0.5.0
