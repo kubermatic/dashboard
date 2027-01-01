@@ -2800,7 +2800,7 @@ type ClusterMetrics struct {
 // ControlPlaneMetrics defines a metric for the user cluster control plane resources
 // swagger:model ControlPlaneMetrics
 type ControlPlaneMetrics struct {
-	// MemoryTotalBytes in bytes
+	// MemoryTotalBytes in MiB (despite the field name, values are in MiB)
 	MemoryTotalBytes int64 `json:"memoryTotalBytes,omitempty"`
 	// CPUTotalMillicores in m cores
 	CPUTotalMillicores int64 `json:"cpuTotalMillicores,omitempty"`
@@ -2809,9 +2809,9 @@ type ControlPlaneMetrics struct {
 // NodesMetric defines a metric for a group of nodes
 // swagger:model NodesMetric
 type NodesMetric struct {
-	// MemoryTotalBytes current memory usage in bytes
+	// MemoryTotalBytes current memory usage in MiB (despite the field name, values are in MiB)
 	MemoryTotalBytes int64 `json:"memoryTotalBytes,omitempty"`
-	// MemoryAvailableBytes available memory for node
+	// MemoryAvailableBytes available memory for node in MiB (despite the field name, values are in MiB)
 	MemoryAvailableBytes int64 `json:"memoryAvailableBytes,omitempty"`
 	// MemoryUsedPercentage in percentage
 	MemoryUsedPercentage int64 `json:"memoryUsedPercentage,omitempty"`
@@ -2826,9 +2826,9 @@ type NodesMetric struct {
 // swagger:model NodeMetric
 type NodeMetric struct {
 	Name string `json:"name"`
-	// MemoryTotalBytes current memory usage in bytes
+	// MemoryTotalBytes current memory usage in MiB (despite the field name, values are in MiB)
 	MemoryTotalBytes int64 `json:"memoryTotalBytes,omitempty"`
-	// MemoryAvailableBytes available memory for node
+	// MemoryAvailableBytes available memory for node in MiB (despite the field name, values are in MiB)
 	MemoryAvailableBytes int64 `json:"memoryAvailableBytes,omitempty"`
 	// MemoryUsedPercentage in percentage
 	MemoryUsedPercentage int64 `json:"memoryUsedPercentage,omitempty"`

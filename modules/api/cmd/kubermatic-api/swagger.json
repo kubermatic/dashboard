@@ -31792,7 +31792,7 @@
           "x-go-name": "CPUTotalMillicores"
         },
         "memoryTotalBytes": {
-          "description": "MemoryTotalBytes in bytes",
+          "description": "MemoryTotalBytes in MiB (despite the field name, values are in MiB)",
           "type": "integer",
           "format": "int64",
           "x-go-name": "MemoryTotalBytes"
@@ -38175,13 +38175,13 @@
           "x-go-name": "CPUUsedPercentage"
         },
         "memoryAvailableBytes": {
-          "description": "MemoryAvailableBytes available memory for node",
+          "description": "MemoryAvailableBytes available memory for node in MiB (despite the field name, values are in MiB)",
           "type": "integer",
           "format": "int64",
           "x-go-name": "MemoryAvailableBytes"
         },
         "memoryTotalBytes": {
-          "description": "MemoryTotalBytes current memory usage in bytes",
+          "description": "MemoryTotalBytes current memory usage in MiB (despite the field name, values are in MiB)",
           "type": "integer",
           "format": "int64",
           "x-go-name": "MemoryTotalBytes"
@@ -38410,13 +38410,13 @@
           "x-go-name": "CPUUsedPercentage"
         },
         "memoryAvailableBytes": {
-          "description": "MemoryAvailableBytes available memory for node",
+          "description": "MemoryAvailableBytes available memory for node in MiB (despite the field name, values are in MiB)",
           "type": "integer",
           "format": "int64",
           "x-go-name": "MemoryAvailableBytes"
         },
         "memoryTotalBytes": {
-          "description": "MemoryTotalBytes current memory usage in bytes",
+          "description": "MemoryTotalBytes current memory usage in MiB (despite the field name, values are in MiB)",
           "type": "integer",
           "format": "int64",
           "x-go-name": "MemoryTotalBytes"
