@@ -524,7 +524,7 @@ function WizardAutoscaling(): ReactNode {
   const definition = useDefinition(AUTOSCALER);
   // Undefined until the step for applications has filled in the default ones.
   const chosen = useWatch({control, name: 'applications'});
-  const defaults = useDefaultApplications(datacenter.metadata?.name ?? '');
+  const {data: defaults} = useDefaultApplications(datacenter.metadata?.name ?? '');
   const applications = chosen ?? defaults;
   const namespace = useDefaultNamespace();
   const isAutoscaler = ({spec}: Application): boolean => spec?.applicationRef?.name === AUTOSCALER;

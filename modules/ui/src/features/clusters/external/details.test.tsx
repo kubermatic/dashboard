@@ -14,6 +14,7 @@
 
 import {screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import {http, HttpResponse} from 'msw';
 import {expect, it, vi} from 'vitest';
 import type {ExternalCluster} from '@/api/generated';
 import {choose, fill} from '@/test/forms';
@@ -225,4 +226,26 @@ it('sends either the number of nodes or the version', () => {
   expect(deploymentPatch({...POOL, cloud: {eks: {}}}, {replicas: 2, version: '1.33.1'})).toEqual({
     spec: {template: {versions: {kubelet: '1.33'}}},
   });
+});
+
+it.each<[string, ExternalCluster, string, string]>([
+  ['the node pools', GKE, PAGE, '/machinedeployments'],
+  ['the nodes', {...GKE, cloud: {bringYourOwn: {}}}, PAGE, '/nodes'],
+  ['the nodes of a pool', GKE, `${PAGE}/md/pool-1`, '/machinedeployments/pool-1/nodes'],
+  [
+    'the machines of KubeOne',
+    {...GKE, cloud: {kubeOne: {providerName: 'hetzner'}}},
+    '/projects/p1/clusters/kubeoneclusters/x1',
+    '/machinedeployments',
+  ],
+])('shows why %s cannot be loaded', async (_, cluster, page, path) => {
+  mockExternal(cluster);
+  mockPool();
+  server.use(http.get(`*${API}${path}`, () => new HttpResponse(null, {status: 403}), {once: true}));
+  const user = userEvent.setup();
+  openPage(page);
+  const retry = await screen.findByRole('button', {name: 'Retry'});
+  expect(screen.queryByText(/No (machine deployments|nodes) available/)).not.toBeInTheDocument();
+  await user.click(retry);
+  await waitFor(() => expect(screen.queryByRole('button', {name: 'Retry'})).not.toBeInTheDocument());
 });

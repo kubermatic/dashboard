@@ -132,6 +132,16 @@ describe('toCluster', () => {
   });
 });
 
+it.each([
+  ['a=b', {a: 'b'}],
+  ['a=b, c=d', {a: 'b', c: 'd'}],
+  ['a=b,c', {a: 'b'}],
+  ['', {}],
+])('reads the labels of the node selector "%s"', (value, labels) => {
+  const podNodeSelectors = [{key: 'clusterDefaultNodeSelector', value}];
+  expect(toCluster(valuesOf({admissionPlugins: [POD_NODE_SELECTOR], podNodeSelectors})).labels).toEqual(labels);
+});
+
 describe('specSchema', () => {
   const errorsOf = (change: Partial<SpecValues>, options = {}) =>
     Object.fromEntries(

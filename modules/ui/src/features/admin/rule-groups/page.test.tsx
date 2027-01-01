@@ -37,6 +37,7 @@ it('adds a rule group, with the name from its YAML', async () => {
   const user = userEvent.setup();
   openAdminPage('/settings/rulegroups');
   expect(await screen.findByRole('row', {name: /cpu Metrics europe/})).toBeInTheDocument();
+  expect(screen.getByText('The rule groups of these seeds could not be loaded: asia')).toBeInTheDocument();
   await user.click(screen.getByRole('button', {name: 'Add Rule Group'}));
   const dialog = await screen.findByRole('dialog');
   await choose(user, dialog, /^Seed/, 'europe');
@@ -46,6 +47,8 @@ it('adds a rule group, with the name from its YAML', async () => {
   expect(await within(dialog).findByText('Required')).toBeInTheDocument();
   await fill(user, dialog, /^Data/, 'name: [');
   expect(await within(dialog).findByText(/Invalid YAML/)).toBeInTheDocument();
+  await fill(user, dialog, /^Data/, 'rules: []');
+  expect(await within(dialog).findByText('The rule group needs a name.')).toBeInTheDocument();
   await fill(user, dialog, /^Data/, 'name: größe');
   await user.click(submit);
   expect(await screen.findByText('The Rule Group größe was created')).toBeInTheDocument();
@@ -73,4 +76,14 @@ it('deletes a rule group', async () => {
   await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', {name: 'Delete'}));
   expect(await screen.findByText('The Rule Group cpu was deleted')).toBeInTheDocument();
   expect(sent).toHaveLength(1);
+});
+
+it('shows an error when no seed answers', async () => {
+  server.use(http.get(`*${PATH}`, () => new HttpResponse(null, {status: 403}), {once: true}));
+  const user = userEvent.setup();
+  openAdminPage('/settings/rulegroups');
+  const retry = await screen.findByRole('button', {name: 'Retry'});
+  expect(screen.queryByText('No rule groups available.')).not.toBeInTheDocument();
+  await user.click(retry);
+  expect(await screen.findByRole('row', {name: /cpu Metrics europe/})).toBeInTheDocument();
 });

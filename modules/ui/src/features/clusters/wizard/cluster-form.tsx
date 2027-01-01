@@ -11,7 +11,7 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-import {Alert, Button, Section, Skeleton} from '@kubermatic/ui-kit';
+import {Alert, Button, ErrorState, Section, Skeleton} from '@kubermatic/ui-kit';
 import {useMutation, useQueryClient} from '@tanstack/react-query';
 import {useCallback, useMemo, useState, type ReactNode} from 'react';
 import {FormProvider, useController, useForm, type Control} from 'react-hook-form';
@@ -88,7 +88,7 @@ export function ClusterForm(props: ClusterFormProps): ReactNode {
 
   // The form keeps its first values. Later changes on the server must not reset it.
   const [initial, setInitial] = useState<InitialData>();
-  if (!initial && base && versions && rules && nodes && applications) {
+  if (!initial && base && versions && rules && nodes && applications.data) {
     const cluster = applyRules(base, template ? templateRules(rules) : rules, provider);
     // The generated type of a version is an object, but the API sends a string.
     const texts = versions.map(({version}) => String(version));
@@ -105,13 +105,20 @@ export function ClusterForm(props: ClusterFormProps): ReactNode {
         preset: '',
         cloud: PROVIDER_FORMS[provider]?.cluster.defaults ?? {},
         nodes,
-        applications: mergeApplications(template ? templateApplications(template) : [], applications),
+        applications: mergeApplications(template ? templateApplications(template) : [], applications.data),
       },
     });
   }
 
   if (!initial) {
-    return props.step === 'provider' ? null : <Skeleton role="status" aria-label="Loading" className="h-96 w-full" />;
+    if (props.step === 'provider') {
+      return null;
+    }
+    return applications.error ? (
+      <ErrorState error={applications.error} onRetry={applications.retry} />
+    ) : (
+      <Skeleton role="status" aria-label="Loading" className="h-96 w-full" />
+    );
   }
   return <Steps {...props} {...initial} />;
 }

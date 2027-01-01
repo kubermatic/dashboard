@@ -59,10 +59,13 @@ interface MachinesProps {
   running: boolean;
   deployments?: ExternalClusterMachineDeployment[];
   loading: boolean;
+  error?: Error | null;
+  onRetry: () => void;
 }
 
 /** The machine deployments, which are node pools or node groups at the providers. */
-export function Machines({projectId, cluster, running, deployments = [], loading}: MachinesProps): ReactNode {
+export function Machines(props: MachinesProps): ReactNode {
+  const {projectId, cluster, running, deployments = [], loading, error, onRetry} = props;
   const navigate = useNavigate();
   const can = usePermission(projectId);
   const {itemsPerPage} = useUserSettings();
@@ -195,6 +198,8 @@ export function Machines({projectId, cluster, running, deployments = [], loading
         columns={columns}
         getRowId={({id = ''}) => id}
         loading={loading}
+        error={error}
+        onRetry={onRetry}
         emptyMessage="No machine deployments available."
         initialSorting={[{id: 'name', desc: false}]}
         pageSize={itemsPerPage}

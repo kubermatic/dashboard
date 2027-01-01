@@ -13,7 +13,7 @@
 // limitations under the License.
 
 import {DataTable, StatusBadge, type ColumnDef} from '@kubermatic/ui-kit';
-import {hashKey} from '@tanstack/react-query';
+import {hashKey, type UseQueryResult} from '@tanstack/react-query';
 import type {ReactNode} from 'react';
 import type {Event} from '@/api/generated';
 import {useUserSettings} from '@/data/me';
@@ -49,16 +49,18 @@ const COLUMNS: ColumnDef<Event>[] = [
 ];
 
 /** Events of a cluster or of machines, with equal ones in one row. */
-export function EventList({events, loading}: {events?: Event[]; loading?: boolean}): ReactNode {
+export function EventList({query}: {query: UseQueryResult<Event[]>}): ReactNode {
   const {itemsPerPage} = useUserSettings();
   const hideWarnings = useAdminSettings().notifications?.hideErrorEvents;
   return (
     <DataTable
       caption="Events"
-      data={groupEvents(events).filter(({type}) => !(hideWarnings && type === 'Warning'))}
+      data={groupEvents(query.data).filter(({type}) => !(hideWarnings && type === 'Warning'))}
       columns={COLUMNS}
       getRowId={eventKey}
-      loading={loading}
+      loading={query.isPending}
+      error={query.data ? undefined : query.error}
+      onRetry={() => void query.refetch()}
       emptyMessage="No events available."
       initialSorting={[{id: 'lastTimestamp', desc: true}]}
       pageSize={itemsPerPage}

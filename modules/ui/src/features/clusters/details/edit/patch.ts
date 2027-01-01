@@ -61,12 +61,12 @@ export function toEditValues(cluster: Cluster, rules: SpecRules, provider?: Prov
         ? [...plugins, POD_SECURITY_POLICY]
         : plugins,
   };
-  // The label of the default node selector follows the selector.
-  const [selectorKey] = defaultNodeSelector(values) ?? [];
+  // The labels of the default node selector follow the selector.
+  const selector = defaultNodeSelector(values);
   const inherited = inheritedLabels(cluster);
   return {
     ...values,
-    labels: values.labels.filter(({key}) => key !== selectorKey && !(key in inherited)),
+    labels: values.labels.filter(({key}) => !(key in selector) && !(key in inherited)),
     auditLogging: values.auditLogging || rules.auditEnforced,
     auditWebhook: values.auditWebhook && !rules.auditWebhookEnforced,
     disableCsi: values.disableCsi || rules.csiDisabled,
@@ -96,7 +96,6 @@ export function editPatch(values: SpecValues, context: PatchContext): MergePatch
   const {cluster, rules, provider, isEnterprise} = context;
   const {spec = {}} = cluster;
   const has = (plugin: string): boolean => values.admissionPlugins.includes(plugin);
-  const selector = defaultNodeSelector(values);
   const {annotations: ownAnnotations} = toValues(cluster, provider, [
     ...rules.hiddenAnnotations,
     ...rules.protectedAnnotations,
@@ -111,7 +110,7 @@ export function editPatch(values: SpecValues, context: PatchContext): MergePatch
       {
         ...inheritedLabels(cluster),
         ...toLabels(values.labels),
-        ...(selector && {[selector[0]]: selector[1]}),
+        ...defaultNodeSelector(values),
       },
       cluster.labels,
     ),

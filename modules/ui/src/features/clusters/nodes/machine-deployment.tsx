@@ -145,13 +145,15 @@ function Details({projectId, cluster, deployment}: DetailsProps): ReactNode {
           <NodeList
             nodes={nodes.data}
             loading={nodes.isPending}
+            error={nodes.data ? undefined : nodes.error}
+            onRetry={() => void nodes.refetch()}
             metrics={metrics.data}
             projectId={projectId}
             cluster={cluster}
           />
         </Section>
         <Section title="Events">
-          <EventList events={events.data} loading={events.isPending} />
+          <EventList query={events} />
         </Section>
       </PageContent>
       {dialog}

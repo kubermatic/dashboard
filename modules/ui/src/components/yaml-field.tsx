@@ -66,3 +66,12 @@ export const yamlText = z.string().superRefine((text, context) => {
 });
 
 export const requiredYaml = z.string().min(1, 'Required').pipe(yamlText);
+
+/** A group of recording or alerting rules. The API takes the name from the data, and refuses groups without one. */
+export const ruleGroupYaml = requiredYaml.refine(text => {
+  try {
+    return !!fromYaml<{name?: string}>(text)?.name;
+  } catch {
+    return true; // reported as invalid YAML
+  }
+}, 'The rule group needs a name.');

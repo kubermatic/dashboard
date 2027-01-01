@@ -34,6 +34,12 @@ export interface S3Upload {
 
 const PART_SIZE = 100 * 1024 * 1024;
 const PARALLEL_PARTS = 5;
+/** S3 does not accept more for one file. */
+const MAX_PARTS = 10_000;
+
+/** Files that are too large for so many parts of the usual size get larger ones. */
+export const partSizeOf = (fileSize: number, usual = PART_SIZE): number =>
+  Math.max(usual, Math.ceil(fileSize / MAX_PARTS));
 
 /**
  * Uploads files to S3 straight from the browser, one after the other. Rejects when one of them fails or when the signal
@@ -58,23 +64,33 @@ export async function uploadFiles(
   const read = async (blob: Blob): Promise<Uint8Array> => new Uint8Array(await blob.arrayBuffer());
 
   const uploadParts = async (Key: string, file: File, onPart: (bytes: number) => void): Promise<void> => {
+    const size = partSizeOf(file.size, partSize);
     const {UploadId} = await client.send(new s3.CreateMultipartUploadCommand({Bucket, Key}), options);
+    const failed = new AbortController();
+    const partOptions = {abortSignal: AbortSignal.any([signal, failed.signal])};
     try {
-      const count = Math.ceil(file.size / partSize);
+      const count = Math.ceil(file.size / size);
       const parts: {ETag: string; PartNumber: number}[] = [];
       while (parts.length < count) {
         const batch = Array.from({length: Math.min(PARALLEL_PARTS, count - parts.length)}, async (_, i) => {
           const index = parts.length + i;
-          const Body = await read(file.slice(index * partSize, (index + 1) * partSize));
+          const Body = await read(file.slice(index * size, (index + 1) * size));
           const part = {Bucket, Key, UploadId, Body, PartNumber: index + 1};
-          const {ETag} = await client.send(new s3.UploadPartCommand(part), options);
+          const {ETag} = await client.send(new s3.UploadPartCommand(part), partOptions);
           if (!ETag) {
             throw new Error('The CORS rules of the bucket must expose the ETag header.');
           }
           return {ETag, PartNumber: index + 1};
         });
-        parts.push(...(await Promise.all(batch)));
-        onPart(Math.min(parts.length * partSize, file.size));
+        try {
+          parts.push(...(await Promise.all(batch)));
+        } catch (error) {
+          // S3 keeps a part that arrives after the cleanup.
+          failed.abort();
+          await Promise.allSettled(batch);
+          throw error;
+        }
+        onPart(Math.min(parts.length * size, file.size));
       }
       const MultipartUpload = {Parts: parts};
       await client.send(new s3.CompleteMultipartUploadCommand({Bucket, Key, UploadId, MultipartUpload}), options);

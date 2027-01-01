@@ -116,7 +116,7 @@ function Details({projectId, cluster}: DetailsProps): ReactNode {
   const cloud = provider !== 'bringYourOwn' && !kubeOne;
   const deployments = useExternalMachineDeployments(projectId, id, running && provider !== 'bringYourOwn');
   // KubeOne clusters may have machines that are not in a machine deployment.
-  const showNodes = !cloud && !(kubeOne && !!deployments.data?.length);
+  const showNodes = !cloud && !(kubeOne && (!!deployments.data?.length || deployments.isLoadingError));
 
   return (
     <Page>
@@ -161,13 +161,15 @@ function Details({projectId, cluster}: DetailsProps): ReactNode {
             running={running}
             deployments={deployments.data}
             loading={running && deployments.isPending}
+            error={deployments.data ? undefined : deployments.error}
+            onRetry={() => void deployments.refetch()}
           />
         )}
         {showNodes && (
           <Nodes projectId={projectId} clusterId={id} running={running} waiting={kubeOne && deployments.isPending} />
         )}
         <Section title="Events">
-          <EventList events={events.data} loading={events.isPending} />
+          <EventList query={events} />
         </Section>
       </PageContent>
     </Page>
@@ -190,7 +192,13 @@ function Nodes({projectId, clusterId, running, waiting}: NodesProps): ReactNode 
   const metrics = useExternalNodesMetrics(projectId, clusterId, running);
   return (
     <Section title="Nodes">
-      <NodeList nodes={nodes.data as Node[]} metrics={metrics} loading={running && (nodes.isPending || waiting)} />
+      <NodeList
+        nodes={nodes.data as Node[]}
+        metrics={metrics}
+        loading={running && (nodes.isPending || waiting)}
+        error={nodes.data ? undefined : nodes.error}
+        onRetry={() => void nodes.refetch()}
+      />
     </Section>
   );
 }

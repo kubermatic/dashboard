@@ -59,7 +59,12 @@ export function EditClusterDialog(props: EditClusterDialogProps): ReactNode {
   const {cluster, onClose} = props;
   // The page loads the cluster again and again. The form belongs to the state at its start.
   const [initial] = useState(cluster);
-  const rules = useSpecRules(useDatacenter(cluster.spec?.cloud?.dc), getProvider(cluster));
+  const loaded = useSpecRules(useDatacenter(cluster.spec?.cloud?.dc), getProvider(cluster));
+  // They are undefined again while something that could not be loaded is requested once more. The form must stay.
+  const [rules, setRules] = useState(loaded);
+  if (!rules && loaded) {
+    setRules(loaded);
+  }
   return rules ? (
     <EditForm {...props} cluster={initial} rules={rules} />
   ) : (

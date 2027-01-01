@@ -14,6 +14,7 @@
 
 import {screen, waitFor, within} from '@testing-library/react';
 import userEvent, {type UserEvent} from '@testing-library/user-event';
+import {http, HttpResponse} from 'msw';
 import {act} from 'react';
 import {beforeEach, expect, it} from 'vitest';
 import type {ClusterTemplate, CreateClusterSpec} from '@/api/generated';
@@ -21,6 +22,7 @@ import {fill} from '@/test/forms';
 import {recording, withoutEmpty} from '@/test/recordings';
 import {openPage, renderPart} from '@/test/render';
 import {answer, record} from '@/test/requests';
+import {server} from '@/test/server';
 import {splitLocation} from './provider-step';
 import {ClusterSummary} from './summary';
 import {defaultCluster} from './test-defaults';
@@ -287,6 +289,28 @@ it('installs the default applications and the autoscaler from the step for the n
   await waitFor(() => expect(created).toHaveLength(1));
   expect(applicationsOf(created[0]!.body)).toEqual(['cluster-autoscaler', 'monitoring']);
   expect(created[0]!.body).toMatchObject({nodeDeployment: {spec: {maxReplicas: 5}}});
+});
+
+it.each(['', '/monitoring'])('waits for the default applications when loading %s fails', async path => {
+  const user = userEvent.setup();
+  withDefaultApplication();
+  server.use(
+    http.get(`*/api/v2/applicationdefinitions${path}`, () => new HttpResponse('no luck', {status: 403}), {once: true}),
+  );
+  openPage('/projects/p1/wizard', {settings: SETTINGS});
+  await user.click(await screen.findByRole('button', {name: 'Hetzner'}));
+  await user.click(screen.getByRole('button', {name: /Hetzner \(DE\)/}));
+  const retry = await screen.findByRole('button', {name: 'Retry'});
+  expect(screen.queryByRole('textbox', {name: /^Name/})).not.toBeInTheDocument();
+  await user.click(retry);
+  expect(await screen.findByRole('textbox', {name: /^Name/})).toBeInTheDocument();
+});
+
+it('goes on without the settings of the seed when they cannot be loaded', async () => {
+  server.use(http.get('*/api/v2/seeds/s/settings', () => new HttpResponse(null, {status: 404})));
+  const user = userEvent.setup();
+  openPage('/projects/p1/wizard', {settings: SETTINGS});
+  expect(await start(user, 'Hetzner', /Hetzner \(DE\)/)).toBeInTheDocument();
 });
 
 it('shows the logos of the providers', async () => {

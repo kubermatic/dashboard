@@ -31,7 +31,7 @@ import {PageAction, RowAction} from '@/components/action-button';
 import {DeleteDialog} from '@/components/delete-dialog';
 import {FormDialog} from '@/components/form-dialog';
 import {Filter, SelectField, toOptions, YamlFormField} from '@/components/form-fields';
-import {fromYaml, requiredYaml} from '@/components/yaml-field';
+import {fromYaml, ruleGroupYaml} from '@/components/yaml-field';
 import {useSeedNames} from '@/data/datacenters';
 import {useUserSettings} from '@/data/me';
 import {decodeBase64, encodeBase64} from '@/lib/base64';
@@ -59,18 +59,28 @@ export function RuleGroupsPage(): ReactNode {
   const groups = useQuery({
     queryKey: [...RULE_GROUPS, seeds.data],
     queryFn: async ({signal}) => {
-      // Seeds without monitoring answer with an error. They must not hide the others.
+      const names = seeds.data ?? [];
       const lists = await Promise.allSettled(
-        (seeds.data ?? []).map(async name => {
+        names.map(async name => {
           const {data} = await listAdminRuleGroups({path: {seed_name: name}, signal, throwOnError: true});
           return ((data ?? []) as unknown as Omit<RuleGroup, 'seed'>[]).map(group => ({...group, seed: name}));
         }),
       );
-      return lists.flatMap(list => (list.status === 'fulfilled' ? list.value : []));
+      // Seeds without monitoring answer with an error. They must not hide the others.
+      const failures = lists.filter(list => list.status === 'rejected');
+      if (failures[0] && failures.length === lists.length) {
+        throw failures[0].reason;
+      }
+      return {
+        groups: lists.flatMap(list => (list.status === 'fulfilled' ? list.value : [])),
+        failedSeeds: names.filter((_, i) => lists[i]?.status === 'rejected'),
+      };
     },
     enabled: !!seeds.data,
     refetchInterval: POLL.normal,
   });
+
+  const {groups: all = [], failedSeeds = []} = groups.data ?? {};
 
   const columns: ColumnDef<RuleGroup>[] = [
     {accessorKey: 'name', header: 'Name'},
@@ -93,6 +103,9 @@ export function RuleGroupsPage(): ReactNode {
     <>
       <ListPage
         title="MLA Rule Groups"
+        description={
+          failedSeeds.length > 0 && `The rule groups of these seeds could not be loaded: ${failedSeeds.join(', ')}`
+        }
         actions={<PageAction label="Add Rule Group" icon={<Plus />} allowed onClick={() => setAdding(true)} />}
         toolbar={
           <>
@@ -100,12 +113,12 @@ export function RuleGroupsPage(): ReactNode {
             <Filter label="Type" value={type} onChange={setType} options={toOptions(TYPES)} />
           </>
         }
-        data={(groups.data ?? []).filter(group => (!seed || group.seed === seed) && (!type || group.type === type))}
+        data={all.filter(group => (!seed || group.seed === seed) && (!type || group.type === type))}
         columns={columns}
         getRowId={group => `${group.seed}/${group.name}`}
         loading={groups.isPending}
-        error={groups.data ? undefined : seeds.error}
-        onRetry={() => void seeds.refetch()}
+        error={groups.data ? undefined : (seeds.error ?? groups.error)}
+        onRetry={() => void (seeds.data ? groups : seeds).refetch()}
         emptyMessage="No rule groups available."
         initialSorting={[{id: 'name', desc: false}]}
         pageSize={itemsPerPage}
@@ -135,7 +148,7 @@ export function RuleGroupsPage(): ReactNode {
   );
 }
 
-const schema = z.object({seed: required, type: required, data: requiredYaml});
+const schema = z.object({seed: required, type: required, data: ruleGroupYaml});
 
 /** Edits the given rule group, or adds a new one. */
 function RuleGroupDialog({group, onClose}: {group?: RuleGroup; onClose: () => void}): ReactNode {

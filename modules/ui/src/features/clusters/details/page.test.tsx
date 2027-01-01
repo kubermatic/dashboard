@@ -288,3 +288,14 @@ it('offers the newest version first', () => {
     restricted: false,
   });
 });
+
+it('shows why the events cannot be loaded', async () => {
+  mockCluster();
+  server.use(http.get(`*${API}/events`, () => new HttpResponse(null, {status: 403}), {once: true}));
+  const user = userEvent.setup();
+  openPage(PAGE);
+  const retry = await screen.findByRole('button', {name: 'Retry'});
+  expect(screen.queryByText('No events available.')).not.toBeInTheDocument();
+  await user.click(retry);
+  expect(await screen.findByText('No events available.')).toBeInTheDocument();
+});

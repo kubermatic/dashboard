@@ -97,6 +97,8 @@ it('removes what the user has removed', () => {
     labels: {team: 'shop', disk: null, zone: '1'},
     spec: {podNodeSelectorAdmissionPluginConfig: {clusterDefaultNodeSelector: 'zone=1', other: null}},
   });
+  const both = [{key: 'clusterDefaultNodeSelector', value: 'disk=ssd,zone=1'}];
+  expect(patchOf({podNodeSelectors: both}).labels).toEqual({team: 'shop', project: 'p', disk: 'ssd', zone: '1'});
 });
 
 it('replaces the event rate limits and the old flags', () => {

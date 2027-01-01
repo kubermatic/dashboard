@@ -44,12 +44,12 @@ export function useDatacenter(name?: string): Datacenter | undefined {
 }
 
 /** Settings of the seed cluster that manages a datacenter. */
-export function useSeedSettings(seed?: string): SeedSettings | undefined {
+export function useSeedSettings(seed?: string): UseQueryResult<SeedSettings> {
   return useQuery({
     queryKey: ['seed-settings', seed],
     queryFn: async ({signal}) =>
       (await getSeedSettings({path: {seed_name: seed!}, signal, throwOnError: true})).data as SeedSettings,
     refetchInterval: MINUTE,
     enabled: !!seed,
-  }).data;
+  });
 }

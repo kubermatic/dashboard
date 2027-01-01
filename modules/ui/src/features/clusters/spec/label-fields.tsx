@@ -28,7 +28,7 @@ interface Form {
 export function LabelsField({rules}: {rules: SpecRules}): ReactNode {
   const {control} = useFormContext<Form>();
   const {field} = useController({control, name: 'cluster.labels'});
-  const selector = defaultNodeSelector(useWatch({control, name: 'cluster'}));
+  const selector = Object.entries(defaultNodeSelector(useWatch({control, name: 'cluster'})));
   const labels = field.value;
   const offered = rules.staticLabels.filter(({key}) => key);
   // Labels with offered values have a row of their own. Not while the user types such a key, the text would move away.
@@ -44,9 +44,10 @@ export function LabelsField({rules}: {rules: SpecRules}): ReactNode {
   return (
     <fieldset className="flex min-w-0 flex-col gap-3">
       <legend className="mb-2 text-sm font-medium">Labels</legend>
-      {selector && (
+      {selector.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          The cluster also gets the label <b>{selector.join('=')}</b> from the Pod Node Selector Configuration.
+          The cluster also gets the {selector.length > 1 ? 'labels' : 'label'}{' '}
+          <b>{selector.map(pair => pair.join('=')).join(', ')}</b> from the Pod Node Selector Configuration.
         </p>
       )}
       {labels.filter(isManaged).map(({key, value}) => {

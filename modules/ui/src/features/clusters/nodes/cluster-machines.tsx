@@ -174,6 +174,8 @@ export function ClusterMachines({projectId, cluster}: ClusterMachinesProps): Rea
             columns={columns}
             getRowId={({id = ''}) => id}
             loading={ready && deployments.isPending}
+            error={deployments.data ? undefined : deployments.error}
+            onRetry={() => void deployments.refetch()}
             emptyMessage="No machine deployments available."
             initialSorting={[{id: 'name', desc: false}]}
             pageSize={itemsPerPage}

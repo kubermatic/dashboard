@@ -32,7 +32,7 @@ import {PageAction, RowAction} from '@/components/action-button';
 import {DeleteDialog} from '@/components/delete-dialog';
 import {FormDialog} from '@/components/form-dialog';
 import {Filter, SelectField, toOptions, YamlFormField} from '@/components/form-fields';
-import {fromYaml, requiredYaml} from '@/components/yaml-field';
+import {fromYaml, ruleGroupYaml} from '@/components/yaml-field';
 import {useUserSettings} from '@/data/me';
 import {decodeBase64, encodeBase64} from '@/lib/base64';
 import {notify} from '@/lib/notify';
@@ -161,18 +161,9 @@ export function RuleGroups({
   );
 }
 
-// The API takes the name from the data, so a rule group without one cannot be created.
-const hasName = (yaml: string): boolean => {
-  try {
-    return !!fromYaml<{name?: string}>(yaml)?.name;
-  } catch {
-    return true; // reported as invalid YAML
-  }
-};
-
 const schema = z.object({
   type: required,
-  data: requiredYaml.refine(hasName, 'The rule group needs a name.'),
+  data: ruleGroupYaml,
 });
 
 function RuleGroupDialog(props: Props & {group?: RuleGroup; onClose: () => void}): ReactNode {

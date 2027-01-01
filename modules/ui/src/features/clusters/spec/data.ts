@@ -51,14 +51,15 @@ export function useSpecRules(datacenter?: Datacenter, provider?: Provider): Spec
     staleTime: Infinity,
   });
 
-  if (!settings || !datacenter || (datacenter.spec?.seed && !seed) || gates.isPending || plugins.isPending) {
+  if (!settings || !datacenter || (datacenter.spec?.seed && seed.isPending) || gates.isPending || plugins.isPending) {
     return undefined;
   }
   const {enabled = false, enforced = false, defaultConfig} = plugins.data?.eventRateLimit ?? {};
   return toRules({
     provider,
     datacenter,
-    seed,
+    // Without the settings of the seed, what depends on them is just not offered, like in the classic UI.
+    seed: seed.data,
     settings,
     eventRateLimit: {enabled, enforced, defaults: defaultConfig},
     isEnterprise: edition.isEnterprise,

@@ -14,7 +14,7 @@
 
 import {screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type {JsonBodyType} from 'msw';
+import {http, HttpResponse, type JsonBodyType} from 'msw';
 import type {ReactNode} from 'react';
 import {FormProvider, useForm, useWatch} from 'react-hook-form';
 import {beforeEach, describe, expect, it} from 'vitest';
@@ -22,6 +22,7 @@ import type {Application, Cluster, Datacenter, Node} from '@/api/generated';
 import {fill} from '@/test/forms';
 import {openPage, renderPart} from '@/test/render';
 import {answer, record} from '@/test/requests';
+import {server} from '@/test/server';
 import {CloudContext} from '../providers/cloud';
 import {API, CLUSTER, clusterAnswers} from '../test-cluster';
 import {ClusterMachines} from './cluster-machines';
@@ -107,6 +108,15 @@ const hasSelected = async (area: HTMLElement, label: RegExp, value: string | Reg
   });
 
 describe('Machine deployments of a cluster', () => {
+  it('shows why they cannot be loaded', async () => {
+    server.use(http.get(`*${API}/machinedeployments`, () => new HttpResponse(null, {status: 403}), {once: true}));
+    showList();
+    const retry = await screen.findByRole('button', {name: 'Retry'});
+    expect(screen.queryByText('No machine deployments available.')).not.toBeInTheDocument();
+    await user.click(retry);
+    expect(await screen.findByRole('row', {name: /pool-1/})).toBeVisible();
+  });
+
   it('adds one', async () => {
     const sent = record('post', `${API}/machinedeployments`);
     showList();

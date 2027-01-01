@@ -159,8 +159,17 @@ const definitionQuery = (
 /** All about an application, with its versions and default values. */
 export const useDefinition = (name: string): UseQueryResult<ApplicationDefinition> => useQuery(definitionQuery(name));
 
+interface DefinitionDetails {
+  definitions: ApplicationDefinition[];
+  isPending: boolean;
+  /** Why a definition is missing. */
+  error: Error | null;
+  /** Requests the missing definitions again. */
+  retry: () => void;
+}
+
 /** The definitions with the given names. Leaves out what is not loaded yet, or cannot be loaded. */
-export function useDefinitionDetails(names: string[]): {definitions: ApplicationDefinition[]; isPending: boolean} {
+export function useDefinitionDetails(names: string[]): DefinitionDetails {
   return useQueries({
     queries: [...new Set(names)].map(name => ({
       ...definitionQuery(name),
@@ -170,12 +179,25 @@ export function useDefinitionDetails(names: string[]): {definitions: Application
     combine: results => ({
       definitions: results.flatMap(({data}) => data ?? []),
       isPending: results.some(result => result.isPending),
+      error: results.find(result => result.isLoadingError)?.error ?? null,
+      retry: () => results.forEach(result => result.isLoadingError && void result.refetch()),
     }),
   });
 }
 
-/** What KKP installs in new clusters of a datacenter unless the user removes it. Undefined while loading. */
-export function useDefaultApplications(datacenter: string): Application[] | undefined {
+interface DefaultApplications {
+  /** Undefined until all of them are loaded. */
+  data?: Application[];
+  /** Why they cannot be loaded. */
+  error: Error | null;
+  retry: () => void;
+}
+
+/**
+ * What KKP installs in new clusters of a datacenter unless the user removes it. Do not go on without them: for the API,
+ * a missing application is one that the user does not want.
+ */
+export function useDefaultApplications(datacenter: string): DefaultApplications {
   const list = useDefinitions();
   const namespace = useDefaultNamespace();
   const names = (list.data ?? [])
@@ -183,10 +205,17 @@ export function useDefaultApplications(datacenter: string): Application[] | unde
     .filter(({spec}) => !spec?.selector?.datacenters?.length || spec.selector.datacenters.includes(datacenter))
     .map(({name}) => name ?? '');
   const details = useDefinitionDetails(names);
-  if (list.isPending || namespace.isPending || details.isPending) {
-    return undefined;
-  }
-  return details.definitions.map(definition => toApplication(definition, namespace.data));
+  const error = list.isLoadingError ? list.error : details.error;
+  const isLoaded = !error && !list.isPending && !namespace.isPending && !details.isPending;
+  return {
+    data: isLoaded ? details.definitions.map(definition => toApplication(definition, namespace.data)) : undefined,
+    error,
+    retry: () => {
+      // A definition that is gone is not in the new list any more.
+      void list.refetch();
+      details.retry();
+    },
+  };
 }
 
 /** The namespace for new applications, if the administrators have set one. */

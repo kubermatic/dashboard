@@ -223,14 +223,15 @@ export const cniVersions = (versions: string[] = [], {cni, ipFamily}: Pick<SpecV
 export const canEditCniValues = ({cni, cniVersion}: Pick<SpecValues, 'cni' | 'cniVersion'>): boolean =>
   cni === 'cilium' && !!cniVersion && compareVersions(cniVersion, '1.13.0') >= 0;
 
-/** The label that pods need when their namespace has no selector of its own. The cluster gets the same label. */
-export function defaultNodeSelector(values: SpecValues): [key: string, value: string] | undefined {
+/** The labels that pods need when their namespace has no selector of its own. The cluster gets the same labels. */
+export function defaultNodeSelector(values: SpecValues): Record<string, string> {
   if (!values.admissionPlugins.includes(POD_NODE_SELECTOR)) {
-    return undefined;
+    return {};
   }
   const selector = values.podNodeSelectors.find(({key}) => key === DEFAULT_NODE_SELECTOR)?.value ?? '';
-  const [key, value] = selector.split('=');
-  return key && value ? [key, value] : undefined;
+  // Like Kubernetes, which reads "a=b, c=d" as two labels.
+  const pairs = selector.split(',').map(pair => pair.split('=').map(part => part.trim()));
+  return Object.fromEntries(pairs.flatMap(([key, value]) => (key && value ? [[key, value]] : [])));
 }
 
 const ranges = (...blocks: string[]): NetworkRanges => ({cidrBlocks: blocks.filter(Boolean)});
@@ -244,13 +245,12 @@ export function toCluster(values: SpecValues, base: Cluster = {}): Cluster {
   const network = old.clusterNetwork;
   const isDualStack = values.ipFamily === DUAL_STACK;
   const has = (plugin: string): boolean => values.admissionPlugins.includes(plugin);
-  const selector = defaultNodeSelector(values);
   const {httpProxy, noProxy} = values;
 
   return {
     ...base,
     name: values.name,
-    labels: {...toLabels(values.labels), ...(selector && {[selector[0]]: selector[1]})},
+    labels: {...toLabels(values.labels), ...defaultNodeSelector(values)},
     annotations: {
       ...values.lockedAnnotations,
       ...toLabels(values.annotations),

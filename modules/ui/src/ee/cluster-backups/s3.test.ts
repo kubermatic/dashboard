@@ -21,7 +21,7 @@
 import {http, HttpResponse} from 'msw';
 import {beforeEach, expect, it, vi} from 'vitest';
 import {server} from '@/test/server';
-import {uploadFiles, type S3Target} from './s3';
+import {partSizeOf, uploadFiles, type S3Target} from './s3';
 
 const target: S3Target = {
   endpoint: 'https://s3.example.com:9000',
@@ -112,4 +112,32 @@ it('is canceled during the last file, and removes its parts', async () => {
   const upload = {key: 'dir/file', file: file('abcde')};
   await expect(uploadFiles(target, [upload], controller.signal, () => undefined, 2)).rejects.toThrow();
   expect(requests).toEqual(['POST ?uploads= ', 'DELETE ?uploadId=u1 ']);
+});
+
+it('cancels the other parts before it removes them', async () => {
+  const canceled: string[] = [];
+  server.use(
+    http.put(OBJECT, ({request}) => {
+      const part = new URL(request.url).searchParams.get('partNumber')!;
+      if (part === '2') {
+        return new HttpResponse(null, {status: 403});
+      }
+      return new Promise<never>(() => request.signal.addEventListener('abort', () => canceled.push(part)));
+    }),
+    http.delete(OBJECT, () => {
+      requests.push(`DELETE after ${canceled.toSorted().join()}`);
+      return new HttpResponse(null, {status: 204});
+    }),
+  );
+  const upload = {key: 'dir/file', file: file('abcde')};
+  await expect(uploadFiles(target, [upload], new AbortController().signal, () => undefined, 2)).rejects.toThrow();
+  expect(requests).toEqual(['POST ?uploads= ', 'DELETE after 1,3']);
+});
+
+it('uses larger parts for files that would need too many', () => {
+  const MIB = 1024 ** 2;
+  expect(partSizeOf(500 * MIB)).toBe(100 * MIB);
+  for (const size of [1000 * 1024 * MIB, 1024 ** 4]) {
+    expect(Math.ceil(size / partSizeOf(size))).toBeLessThanOrEqual(10_000);
+  }
 });

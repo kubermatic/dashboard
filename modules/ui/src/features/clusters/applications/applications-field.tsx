@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import {ConfirmDialog} from '@kubermatic/ui-kit';
+import {ConfirmDialog, ErrorState} from '@kubermatic/ui-kit';
 import {useEffect, useState, type ReactNode} from 'react';
 import type {Application, Cluster} from '@/api/generated';
 import {ApplicationList} from './application-list';
@@ -40,7 +40,7 @@ export function ApplicationsField(props: ApplicationsFieldProps): ReactNode {
   const {projectId, datacenter, cluster, value, onChange, initial} = props;
   const [editing, setEditing] = useState<Application>();
   const [deleting, setDeleting] = useState<Application>();
-  const defaults = useDefaultApplications(datacenter);
+  const {data: defaults, error, retry} = useDefaultApplications(datacenter);
 
   const isMissing = !value && !!defaults;
   useEffect(() => {
@@ -51,6 +51,9 @@ export function ApplicationsField(props: ApplicationsFieldProps): ReactNode {
     }
   }, [isMissing, defaults, initial, onChange]);
 
+  if (!value && error) {
+    return <ErrorState error={error} onRetry={retry} />;
+  }
   const applications = value ?? [];
   const replace = (old: Application, next: Application[]): void =>
     onChange(applications.flatMap(application => (idOf(application) === idOf(old) ? next : application)));

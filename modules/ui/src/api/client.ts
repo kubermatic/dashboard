@@ -24,11 +24,12 @@ export async function fetchWithSession(input: RequestInfo | URL, init?: RequestI
   if (response.status !== 401) {
     return response;
   }
-  if (await refreshSession()) {
+  const result = await refreshSession();
+  if (result === 'renewed') {
     return fetch(retry);
   }
   // The front page shows the login. Do not reload it when it is already open.
-  if (window.location.pathname !== '/') {
+  if (result === 'rejected' && window.location.pathname !== '/') {
     window.location.assign('/');
   }
   return response;

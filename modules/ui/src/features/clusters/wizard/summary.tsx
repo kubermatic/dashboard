@@ -111,7 +111,7 @@ export function ClusterSummary(props: ClusterSummaryProps): ReactNode {
 }
 
 function ClusterParts({cluster, sshKeys = [], nodeDeployment, provider, datacenter}: ClusterSummaryProps): ReactNode {
-  const seed = useSeedSettings(datacenter?.spec?.seed);
+  const seed = useSeedSettings(datacenter?.spec?.seed).data;
   const hidden = useAdminSettings().annotations?.hiddenAnnotations;
   const {isEnterprise} = edition;
   const spec = cluster.spec ?? {};

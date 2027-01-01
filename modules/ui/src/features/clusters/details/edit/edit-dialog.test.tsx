@@ -14,11 +14,13 @@
 
 import {screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import {http, HttpResponse} from 'msw';
 import {beforeEach, expect, it} from 'vitest';
 import type {Cluster} from '@/api/generated';
 import {fill} from '@/test/forms';
 import {renderPart} from '@/test/render';
 import {answer, record} from '@/test/requests';
+import {server} from '@/test/server';
 import {API} from '../../test-cluster';
 import {EditClusterDialog} from './edit-dialog';
 
@@ -82,4 +84,11 @@ it('saves the settings of a cluster', async () => {
       mla: {loggingEnabled: false, monitoringEnabled: true},
     },
   });
+});
+
+it('opens without the settings of the seed when they cannot be loaded', async () => {
+  server.use(http.get('*/api/v2/seeds/s/settings', () => new HttpResponse(null, {status: 404})));
+  renderPart(<EditClusterDialog projectId="p1" cluster={CLUSTER} onClose={() => undefined} />, {settings: {}});
+  expect(await screen.findByLabelText(/^Name/)).toHaveValue('web');
+  expect(screen.queryByRole('checkbox', {name: 'User Cluster Logging'})).not.toBeInTheDocument();
 });

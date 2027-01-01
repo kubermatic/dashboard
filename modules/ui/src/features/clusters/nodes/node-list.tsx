@@ -45,6 +45,9 @@ import {Labels, Properties, toProperties, type Property} from './properties';
 interface NodeListProps {
   nodes?: Node[];
   loading?: boolean;
+  /** Why the nodes cannot be loaded. */
+  error?: Error | null;
+  onRetry?: () => void;
   metrics?: NodeMetric[];
   /** Lets users delete nodes. Without it the list is read-only, as for external clusters. */
   projectId?: string;
@@ -52,7 +55,8 @@ interface NodeListProps {
 }
 
 /** The nodes of a cluster or of a machine deployment. A click on one shows everything about it. */
-export function NodeList({nodes = [], loading, metrics, projectId, cluster}: NodeListProps): ReactNode {
+export function NodeList(props: NodeListProps): ReactNode {
+  const {nodes = [], loading, error, onRetry, metrics, projectId, cluster} = props;
   const {itemsPerPage} = useUserSettings();
   const [shownId, setShownId] = useState<string>();
   const [deleting, setDeleting] = useState<Node>();
@@ -122,6 +126,8 @@ export function NodeList({nodes = [], loading, metrics, projectId, cluster}: Nod
         columns={columns}
         getRowId={keyOf}
         loading={loading}
+        error={error}
+        onRetry={onRetry}
         emptyMessage="No nodes available."
         initialSorting={[{id: 'name', desc: false}]}
         pageSize={itemsPerPage}

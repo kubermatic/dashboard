@@ -25,7 +25,7 @@ export function useMlaLinks(projectId: string, cluster: Cluster): {alertmanager?
   const {mlaAlertmanagerPrefix, mlaGrafanaPrefix} = useAdminSettings();
   const {config} = useAppConfig();
   const seed = useDatacenter(cluster.spec?.cloud?.dc)?.spec?.seed;
-  const settings = useSeedSettings(seed);
+  const settings = useSeedSettings(seed).data;
   const organization = useProject(projectId).data?.annotations?.[ORGANIZATION];
   if (!seed || !settings) {
     return {};

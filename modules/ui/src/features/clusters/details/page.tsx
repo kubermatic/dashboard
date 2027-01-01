@@ -77,7 +77,7 @@ function Details({projectId, cluster}: {projectId: string; cluster: Cluster}): R
   const [terminalOpen, setTerminalOpen] = useState(false);
   const canEdit = usePermission(projectId)('clusters', 'edit');
   const [state] = useClusterStates(projectId, [cluster], POLL.normal);
-  const seedSettings = useSeedSettings(useDatacenter(spec.cloud?.dc)?.spec?.seed);
+  const seedSettings = useSeedSettings(useDatacenter(spec.cloud?.dc)?.spec?.seed).data;
   const {health, deployments} = state ?? {};
   const running = !cluster.deletionTimestamp && isHealthy(cluster, health);
   const status = clusterStatus(cluster, health);
@@ -181,6 +181,5 @@ function ClusterTabs({projectId, cluster, hasMla}: ClusterTabsProps): ReactNode 
 }
 
 function Events({projectId, cluster}: {projectId: string; cluster: Cluster}): ReactNode {
-  const {data, isPending} = useClusterEvents(projectId, cluster.id!);
-  return <EventList events={data} loading={isPending} />;
+  return <EventList query={useClusterEvents(projectId, cluster.id!)} />;
 }
